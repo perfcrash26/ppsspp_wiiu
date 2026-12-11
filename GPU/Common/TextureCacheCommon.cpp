@@ -43,6 +43,7 @@
 #include "GPU/Debugger/Record.h"
 #include "GPU/GPUState.h"
 #include "Core/Util/PPGeDraw.h"
+#include "GPU/GeMemHooks.h"
 
 // Videos should be updated every few frames, so we forget quickly.
 #define VIDEO_DECIMATE_AGE 4
@@ -461,6 +462,7 @@ TexCacheEntry *TextureCacheCommon::SetTexture() {
 	int bufw = GetTextureBufw(0, texaddr, texFormat);
 	u8 maxLevel = gstate.getTextureMaxLevel();
 
+	GeMem_Fence(Memory::GetPointerUnchecked(texaddr), 64);  // MiniHash reads the start
 	u32 minihash = MiniHash((const u32 *)Memory::GetPointerUnchecked(texaddr));
 
 	TexCache::iterator entryIter = cache_.find(cachekey);
@@ -1351,6 +1353,7 @@ void TextureCacheCommon::LoadClut(u32 clutAddr, u32 loadBytes, GPURecord::Record
 		// Don't accidentally overwrite clutTotalBytes_ with a zero.
 		return;
 	}
+	GeMem_FenceGuest(clutAddr, loadBytes);
 
 	_assert_(loadBytes <= 2048);
 	clutTotalBytes_ = loadBytes;
@@ -1776,6 +1779,7 @@ static void Expand4To8Bits(u8 *dest, const u8 *src, int srcWidth) {
 }
 
 CheckAlphaResult TextureCacheCommon::DecodeTextureLevel(u8 *out, int outPitch, GETextureFormat format, GEPaletteFormat clutformat, uint32_t texaddr, int level, int bufw, TexDecodeFlags flags) {
+	GeMem_FenceAll();
 	u32 alphaSum = 0xFFFFFFFF;
 	u32 fullAlphaMask = 0x0;
 
@@ -2175,6 +2179,7 @@ void TextureCacheCommon::ApplyTexture(bool doBind) {
 			int w = gstate.getTextureWidth(0);
 			int h = gstate.getTextureHeight(0);
 			bool swizzled = gstate.isTextureSwizzled();
+			GeMem_FenceAll();
 			entry->fullhash = QuickTexHash(replacer_, entry->addr, entry->bufw, w, h, swizzled, GETextureFormat(entry->format), entry);
 
 			// TODO: Here we could check the secondary cache; maybe the texture is in there?
@@ -2607,6 +2612,7 @@ bool TextureCacheCommon::CheckFullHash(TexCacheEntry *entry, bool &doDelete) {
 	u32 fullhash;
 	{
 		PROFILE_THIS_SCOPE("texhash");
+		GeMem_FenceAll();
 		fullhash = QuickTexHash(replacer_, entry->addr, entry->bufw, w, h, swizzled, GETextureFormat(entry->format), entry);
 	}
 

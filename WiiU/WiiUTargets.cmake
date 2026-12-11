@@ -14,6 +14,10 @@ target_sources(Common PRIVATE
 	Common/MemArenaWiiU.cpp
 	WiiU/MemoryUtilWiiU.cpp
 	Common/ppcEmitter.cpp
+	WiiU/WiiUCopy.cpp
+	WiiU/WiiUDmaCopy.cpp
+	WiiU/WiiUDmaTrust.cpp
+	WiiU/WiiUGeWrites.cpp
 )
 target_sources(${CoreLibName} PRIVATE
 	Core/MIPS/PPC/IrPpcAsm.cpp

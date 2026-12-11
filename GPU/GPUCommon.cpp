@@ -36,6 +36,8 @@
 #include "GPU/Debugger/Record.h"
 #include "GPU/Debugger/Stepping.h"
 
+#include "GPU/GeMemHooks.h"
+
 bool __KernelIsDispatchEnabled();
 
 void GPUCommon::Flush() {
@@ -777,6 +779,7 @@ DLResult GPUCommon::ProcessDLQueue() {
 				ERROR_LOG(Log::G3D, "DL PC = %08x WTF!!!!", list.pc);
 				return DLResult::Done;
 			}
+			GeMem_FenceGuest(list.pc, GE_FENCE_LIST_BYTES);
 
 			cycleLastPC = list.pc;
 			cyclesExecuted += 60;
@@ -907,6 +910,7 @@ void GPUCommon::Execute_Jump(u32 op, u32 diff) {
 		UpdateState(GPUSTATE_ERROR);
 		return;
 	}
+	GeMem_FenceGuest(target, GE_FENCE_LIST_BYTES);
 	UpdatePC(currentList->pc, target - 4);
 	currentList->pc = target - 4; // pc will be increased after we return, counteract that
 }
@@ -917,6 +921,7 @@ void GPUCommon::Execute_BJump(u32 op, u32 diff) {
 		const u32 target = gstate_c.getRelativeAddress(op & 0x00FFFFFC);
 		gpuStats.numBBOXJumps++;
 		if (Memory::IsValidAddress(target)) {
+			GeMem_FenceGuest(target, GE_FENCE_LIST_BYTES);
 			UpdatePC(currentList->pc, target - 4);
 			currentList->pc = target - 4; // pc will be increased after we return, counteract that
 		} else {
@@ -945,6 +950,7 @@ void GPUCommon::DoExecuteCall(u32 target) {
 	// Local variable for better codegen
 	DisplayList *currentList = this->currentList;
 
+	GeMem_FenceGuest(target, Memory::IsValidRange(target, GE_FENCE_LIST_BYTES) ? GE_FENCE_LIST_BYTES : 13 * 4);
 	// Bone matrix optimization - many games will CALL a bone matrix (!).
 	// We don't optimize during recording or debugging - so the matrix data gets recorded.
 	if (useFastRunLoop_ && Memory::IsValidRange(target, 13 * 4) && (Memory::ReadUnchecked_U32(target) >> 24) == GE_CMD_BONEMATRIXDATA) {
@@ -1185,6 +1191,7 @@ void GPUCommon::Execute_End(u32 op, u32 diff) {
 }
 
 void GPUCommon::Execute_BoundingBox(u32 op, u32 diff) {
+	GeMem_FenceAll();  // the test reads vertices (rare)
 	// Just resetting, nothing to check bounds for.
 	const u32 count = op & 0xFFFF;
 	if (count == 0) {
@@ -1734,6 +1741,7 @@ void GPUCommon::DoBlockTransfer(u32 skipDrawReason) {
 	const uint32_t dstSize = ((height - 1) * dstStride) + width * bpp;
 
 	bool srcDstOverlap = src + srcSize > dst && dst + dstSize > src;
+	GeMem_WroteGuest(dst, dstSize);
 	bool srcValid = Memory::IsValidRange(src, srcSize);
 	bool dstValid = Memory::IsValidRange(dst, dstSize);
 	bool srcWraps = Memory::IsVRAMAddress(srcBasePtr) && !srcValid;
@@ -1756,7 +1764,7 @@ void GPUCommon::DoBlockTransfer(u32 skipDrawReason) {
 
 			const u8 *srcp = Memory::GetPointer(srcLineStartAddr);
 			u8 *dstp = Memory::GetPointerWrite(dstLineStartAddr);
-			memcpy(dstp, srcp, bytesToCopy);
+			GeMem_Copy(dstp, srcp, bytesToCopy);
 
 			if (MemBlockInfoDetailed(bytesToCopy)) {
 				NotifyMemInfoCopy(dst, src, bytesToCopy, "GPUBlockTransfer/");
@@ -1878,7 +1886,7 @@ void GPUCommon::DoBlockTransfer(u32 skipDrawReason) {
 
 				const u8 *srcp = Memory::GetPointer(srcLineStartAddr);
 				u8 *dstp = Memory::GetPointerWrite(dstLineStartAddr);
-				memcpy(dstp, srcp, bytesToCopy);
+				GeMem_Copy(dstp, srcp, bytesToCopy);
 
 				// If we're tracking detail, it's useful to have the gaps illustrated properly.
 				if (notifyDetail) {
@@ -1904,6 +1912,7 @@ void GPUCommon::DoBlockTransfer(u32 skipDrawReason) {
 		}
 	}
 
+	GeMem_TransferDone(cyclesExecuted);  // a pending copy holds the GE's published progress here
 	// TODO: Correct timing appears to be 1.9, but erring a bit low since some of our other timing is inaccurate.
 	cyclesExecuted += ((height * width * bpp) * 16) / 10;
 }

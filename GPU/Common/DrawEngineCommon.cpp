@@ -35,6 +35,7 @@
 #include "GPU/Common/SoftwareTransformCommon.h"
 #include "GPU/ge_constants.h"
 #include "GPU/GPUState.h"
+#include "GPU/GeMemHooks.h"
 
 enum {
 	TRANSFORMED_VERTEX_BUFFER_SIZE = VERTEX_BUFFER_MAX * sizeof(TransformedVertex),
@@ -727,6 +728,7 @@ bool DrawEngineCommon::SubmitPrim(const void *verts, const void *inds, GEPrimiti
 
 	bool applySkin = dec_->skinInDecode;
 
+	GeMem_FenceIndices(inds, vertexCount, vertTypeID);  // the index bounds below read the indices now
 	DeferredInds &di = drawInds_[numDrawInds_++];
 	_dbg_assert_(numDrawInds_ <= MAX_DEFERRED_DRAW_INDS);
 
@@ -789,6 +791,11 @@ void DrawEngineCommon::DecodeVerts(const VertexDecoder *dec, u8 *dest) {
 	const int numDrawVerts = numDrawVerts_;
 	if (!numDrawVerts) {
 		return;
+	}
+	for (int i = decodeVertsCounter_; GE_MEM_HOOKS && i < numDrawVerts; i++) {  // the CPU reads these vertices
+		const DeferredVerts &dv = drawVerts_[i];
+		GeMem_Fence((const u8 *)dv.verts + dv.indexLowerBound * dec->VertexSize(),
+		            (size_t)(dv.indexUpperBound - dv.indexLowerBound + 1) * dec->VertexSize());
 	}
 	// Note that this should be able to continue a partial decode - we don't necessarily start from zero here (although we do most of the time).
 	int i = decodeVertsCounter_;

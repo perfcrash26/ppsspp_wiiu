@@ -39,6 +39,8 @@
 #include "GPU/Common/ReinterpretFramebuffer.h"
 #include "GPU/GPUCommon.h"
 #include "GPU/GPUState.h"
+#include "GPU/GeMemHooks.h"
+
 
 static size_t FormatFramebufferName(const VirtualFramebuffer *vfb, char *tag, size_t len) {
 	return snprintf(tag, len, "FB_%08x_%08x_%dx%d_%s", vfb->fb_address, vfb->z_address, vfb->bufferWidth, vfb->bufferHeight, GeBufferFormatToString(vfb->fb_format));
@@ -1191,6 +1193,7 @@ void FramebufferManagerCommon::UpdateFromMemory(u32 addr, int size) {
 }
 
 void FramebufferManagerCommon::DrawPixels(VirtualFramebuffer *vfb, int dstX, int dstY, const u8 *srcPixels, GEBufferFormat srcPixelFormat, int srcStride, int width, int height, RasterChannel channel, const char *tag) {
+	GeMem_Fence(srcPixels, (size_t)srcStride * height * 4);  // uploads PSP memory (4 bytes a pixel: an upper bound)
 	textureCache_->ForgetLastTexture();
 	shaderManager_->DirtyLastShader();
 	float u0 = 0.0f, u1 = 1.0f;
@@ -1671,6 +1674,7 @@ void FramebufferManagerCommon::PrepareCopyDisplayToOutput(const DisplayLayoutCon
 		if (Memory::IsValidAddress(fbaddr)) {
 			// The game is displaying something directly from RAM. In GTA, it's decoded video.
 			// If successful, this effectively calls presentation_->NotifyPresent();
+			GeMem_FenceAll();  // reads PSP memory
 			if (!DrawFramebufferToOutput(config, Memory::GetPointerUnchecked(fbaddr), displayStride_, displayFormat_)) {
 				// No framebuffer to display! Clear to black.
 				presentation_->SourceBlank();
@@ -2528,6 +2532,7 @@ void FramebufferManagerCommon::ApplyClearToMemory(int x1, int y1, int x2, int y2
 		return;
 	}
 
+	GeMem_FenceAll();  // writes PSP memory
 	u8 *addr = Memory::GetPointerWriteUnchecked(gstate.getFrameBufAddress());
 	const int bpp = BufferFormatBytesPerPixel(gstate_c.framebufFormat);
 
@@ -2851,6 +2856,7 @@ void FramebufferManagerCommon::NotifyBlockTransferAfter(u32 dstBasePtr, int dstS
 		if (isPrevDisplayBuffer || isDisplayBuffer) {
 			FlushBeforeCopy();
 			// HACK
+			GeMem_FenceAll();  // reads PSP memory
 			if (DrawFramebufferToOutput(displayLayoutConfigCopy_, Memory::GetPointerUnchecked(dstBasePtr), dstStride, displayFormat_)) {
 				presentation_->CopyToOutput(displayLayoutConfigCopy_);
 			}
@@ -3249,6 +3255,7 @@ void FramebufferManagerCommon::ReadbackFramebuffer(VirtualFramebuffer *vfb, int 
 		return;
 	}
 
+	GeMem_FenceAll();  // writes PSP memory
 	u8 *destPtr = Memory::GetPointerWriteUnchecked(fb_address + dstByteOffset);
 
 	// We always need to convert from the framebuffer native format.
@@ -3280,6 +3287,7 @@ bool FramebufferManagerCommon::ReadbackStencilbuffer(Draw::Framebuffer *fbo, int
 }
 
 void FramebufferManagerCommon::ReadFramebufferToMemory(VirtualFramebuffer *vfb, int x, int y, int w, int h, RasterChannel channel, Draw::ReadbackMode mode) {
+	GeMem_SyncPoint();  // vertex reuse: the readback writes PSP memory
 	if (!vfb || !vfb->fbo) {
 		return;
 	}
@@ -3343,6 +3351,7 @@ void FramebufferManagerCommon::FlushBeforeCopy() {
 
 // TODO: Replace with with depal, reading the palette from the texture on the GPU directly.
 void FramebufferManagerCommon::DownloadFramebufferForClut(u32 fb_address, u32 loadBytes) {
+	GeMem_SyncPoint();  // vertex reuse: the readback writes PSP memory
 	VirtualFramebuffer *vfb = GetVFBAt(fb_address);
 	if (vfb && vfb->fb_stride != 0) {
 		const u32 bpp = BufferFormatBytesPerPixel(vfb->fb_format);
@@ -3725,6 +3734,7 @@ static void ApplyKillzoneFramebufferSplit(FramebufferHeuristicParams *params, in
 		// Go deep, look at the vertices. Killzone-specific, of course.
 		margin = false;
 		if ((gstate.vertType & 0xFFFFFF) == 0x00800102) {  // through, u16, s16
+			GeMem_FenceGuest(gstate_c.vertexAddr, 16);  // reads the first vertices
 			u16 *vdata = (u16 *)Memory::GetPointerUnchecked(gstate_c.vertexAddr);
 			int v0PosU = vdata[0];
 			int v0PosX = vdata[2];
