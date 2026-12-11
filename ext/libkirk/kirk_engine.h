@@ -53,6 +53,12 @@ extern "C" {
 #define KIRK_INVALID_SIZE 0xF
 #define KIRK_DATA_SIZE_ZERO 0x10
 
+// The KIRK buffers are little-endian (PSP memory and PRX files): on a big-endian host GCC reads and writes their
+// scalar fields byte-swapped (C only; the 2020-based Wii U port did the same).
+#if defined(__GNUC__) && !defined(__cplusplus)
+#pragma scalar_storage_order little-endian
+#endif
+
 typedef struct
 {
 	int mode;    //0
@@ -136,6 +142,10 @@ typedef struct
 	u8 message_hash[0x14];				//28
 	ECDSA_SIG signature;					//3C
 } KIRK_CMD17_BUFFER;//0x64
+
+#if defined(__GNUC__) && !defined(__cplusplus)
+#pragma scalar_storage_order default
+#endif
 
 //mode passed to sceUtilsBufferCopyWithRange
 #define KIRK_CMD_DECRYPT_PRIVATE 1

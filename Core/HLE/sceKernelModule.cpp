@@ -1012,7 +1012,7 @@ static void parsePrxLibInfo(const u8* ptr, u32 headerSize) {
 }
 
 inline u32 Read32(const u8 *ptr) {
-	u32 value;
+	u32_le value;  // little-endian file data (also right on big-endian hosts)
 	memcpy(&value, ptr, 4);
 	return value;
 }

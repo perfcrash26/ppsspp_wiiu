@@ -221,7 +221,7 @@ IdentifiedFileType Identify_File(FileLoader *fileLoader, std::string *errorStrin
 		return IdentifiedFileType::ARCHIVE_7Z;
 	}
 
-	if (id == 'FLE\x7F') {
+	if (!memcmp(&id, "\x7F" "ELF", 4)) {  // byte compare: 'FLE\x7F' as a number only matches on little-endian hosts
 		Path filename = fileLoader->GetPath();
 		// There are a few elfs misnamed as pbp (like Trig Wars), accept that. Also accept extension-less paths.
 		if (extension == ".plf" || strstr(filename.GetFilename().c_str(), "BOOT.BIN") ||
@@ -229,7 +229,7 @@ IdentifiedFileType Identify_File(FileLoader *fileLoader, std::string *errorStrin
 			return IdentifiedFileType::PSP_ELF;
 		}
 		return IdentifiedFileType::UNKNOWN_ELF;
-	} else if (id == 'PBP\x00') {
+	} else if (!memcmp(&id, "\x00" "PBP", 4)) {  // byte compare (see the ELF check)
 		// Do this PS1 eboot check FIRST before checking other eboot types.
 		// It seems like some are malformed and slip through the PSAR check below.
 		PBPReader pbp(fileLoader);
