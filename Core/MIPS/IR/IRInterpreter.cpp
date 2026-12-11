@@ -28,6 +28,17 @@
 #include "Core/System.h"
 #include "Core/MIPS/MIPSTracer.h"
 
+// HI:LO as one 64-bit value. lo is followed by hi in MIPSState, but a single 8-byte copy only matches that order on
+// little-endian hosts.
+static inline u64 GetHiLo(const MIPSState *mips) {
+	return ((u64)mips->hi << 32) | mips->lo;
+}
+
+static inline void SetHiLo(MIPSState *mips, u64 value) {
+	mips->lo = (u32)value;
+	mips->hi = (u32)(value >> 32);
+}
+
 #if PPSSPP_ARCH(ARM64)
 
 // TODO: This should be put in some common header.
@@ -316,14 +327,24 @@ u32 IRInterpret(MIPSState *mips, const IRInst *inst) {
 		case IROp::LoadVec4:
 		{
 			u32 base = mips->r[inst->src1] + inst->constant;
+#ifdef COMMON_BIG_ENDIAN
+			for (int i = 0; i < 4; i++)
+				mips->f[inst->dest + i] = Memory::ReadUnchecked_Float(base + i * 4);
+#else
 			// This compiles to a nice SSE load/store on x86, and hopefully similar on ARM.
 			memcpy(&mips->f[inst->dest], Memory::GetPointerUnchecked(base), 4 * 4);
+#endif
 			break;
 		}
 		case IROp::StoreVec4:
 		{
 			u32 base = mips->r[inst->src1] + inst->constant;
+#ifdef COMMON_BIG_ENDIAN
+			for (int i = 0; i < 4; i++)
+				Memory::WriteUnchecked_Float(mips->f[inst->dest + i], base + i * 4);
+#else
 			memcpy((float *)Memory::GetPointerUnchecked(base), &mips->f[inst->dest], 4 * 4);
+#endif
 			break;
 		}
 
@@ -806,45 +827,45 @@ u32 IRInterpret(MIPSState *mips, const IRInst *inst) {
 		case IROp::Mult:
 		{
 			s64 result = (s64)(s32)mips->r[inst->src1] * (s64)(s32)mips->r[inst->src2];
-			memcpy(&mips->lo, &result, 8);  // note: lo is followed by hi, so this is ok (little-endian).
+			SetHiLo(mips, result);
 			break;
 		}
 		case IROp::MultU:
 		{
 			u64 result = (u64)mips->r[inst->src1] * (u64)mips->r[inst->src2];
-			memcpy(&mips->lo, &result, 8);
+			SetHiLo(mips, result);
 			break;
 		}
 		case IROp::Madd:
 		{
 			s64 result;
-			memcpy(&result, &mips->lo, 8);
+			result = GetHiLo(mips);
 			result += (s64)(s32)mips->r[inst->src1] * (s64)(s32)mips->r[inst->src2];
-			memcpy(&mips->lo, &result, 8);
+			SetHiLo(mips, result);
 			break;
 		}
 		case IROp::MaddU:
 		{
 			s64 result;
-			memcpy(&result, &mips->lo, 8);
+			result = GetHiLo(mips);
 			result += (u64)mips->r[inst->src1] * (u64)mips->r[inst->src2];
-			memcpy(&mips->lo, &result, 8);
+			SetHiLo(mips, result);
 			break;
 		}
 		case IROp::Msub:
 		{
 			s64 result;
-			memcpy(&result, &mips->lo, 8);
+			result = GetHiLo(mips);
 			result -= (s64)(s32)mips->r[inst->src1] * (s64)(s32)mips->r[inst->src2];
-			memcpy(&mips->lo, &result, 8);
+			SetHiLo(mips, result);
 			break;
 		}
 		case IROp::MsubU:
 		{
 			s64 result;
-			memcpy(&result, &mips->lo, 8);
+			result = GetHiLo(mips);
 			result -= (u64)mips->r[inst->src1] * (u64)mips->r[inst->src2];
-			memcpy(&mips->lo, &result, 8);
+			SetHiLo(mips, result);
 			break;
 		}
 
