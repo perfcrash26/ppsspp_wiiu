@@ -10,6 +10,12 @@ add_compile_options(-Wno-format-truncation -Wno-format-overflow)
 include_directories(BEFORE ${CMAKE_SOURCE_DIR}/WiiU/sysinclude)
 set(WIIU_APP_NAME "PPSSPP" CACHE STRING "name of the Wii U Menu tile")
 set(HEADLESS OFF CACHE BOOL "" FORCE)  # no headless test app on the Wii U
+# diag build: the release code plus test automation (log over UDP and SD, diag.txt runner; WiiU/WiiUDiag.h). Never in
+# a published build.
+option(WIIU_DIAG "Wii U diag build (release code + test automation)" OFF)
+if(WIIU_DIAG)
+	add_compile_definitions(WIIU_DIAG=1)
+endif()
 # The older direct MIPS -> PowerPC JIT (Core/MIPS/PPC/Legacy, from the 2018-2020 Wii U port). Off: both CPU core
 # settings "JIT" and "IR JIT" run the IR JIT with its PowerPC back end (Core/MIPS/PPC/IrPpc*).
 option(WIIU_LEGACY_JIT "Wii U: build the older direct PowerPC JIT as the \"JIT\" CPU core" OFF)

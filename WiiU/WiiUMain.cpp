@@ -20,6 +20,7 @@
 #include "WiiU/wut_extra.h"
 #include "WiiU/WiiUHost.h"
 #include "WiiU/GX2GraphicsContext.h"
+#include "WiiU/WiiUDiag.h"
 
 #include "ppsspp_config.h"
 #include "Common/Log.h"
@@ -73,6 +74,7 @@ static void ExitThroughProcUI() {
 }
 
 int main(int argc, char **argv) {
+	WiiUDiag_Init();
 	WiiU_GuardFsDma();
 	OSSetThreadName(OSGetCurrentThread(), "ppsspp emu");
 	ProcUIInit(&SaveCallback);
@@ -120,10 +122,12 @@ int main(int argc, char **argv) {
 	NativeResized();
 
 	WiiUAudio_Init();
+	WiiUDiag_Start(WIIU_DATA_DIR);
 
 	// PPSSPP runs the emulated CPU and the GPU backend on this thread
 	for (int frame = 0; !g_QuitRequested; frame++) {
 		NativeFrame(ctx);
+		WiiUDiag_Frame(frame);
 	}
 	WiiUAudio_Shutdown();
 	WiiUInput_Shutdown();
@@ -134,6 +138,7 @@ int main(int argc, char **argv) {
 
 	WiiU_MemoryRelease();
 	ExitThroughProcUI();
+	WiiUDiag_Shutdown();
 	return 0;
 }
 

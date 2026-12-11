@@ -1511,6 +1511,15 @@ elseif(WIIU)
 		WiiU/WiiUHost.cpp
 		WiiU/GX2GraphicsContext.cpp
 	)
+	if(WIIU_DIAG)  # test automation (WiiU/WiiUDiag.h)
+		list(APPEND nativeExtra
+			WiiU/diag/DiagLog.c
+			WiiU/diag/DiagInput.cpp
+			WiiU/diag/DiagRunner.cpp
+			WiiU/diag/DiagSteps.cpp
+			WiiU/diag/DiagWatchdog.cpp
+		)
+	endif()
 else()
 	if(GOLD)
 		set(TargetBin PPSSPPGold)

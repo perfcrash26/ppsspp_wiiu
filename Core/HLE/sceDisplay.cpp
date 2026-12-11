@@ -512,8 +512,16 @@ static void DoFrameIdleTiming() {
 	}
 }
 
+#if PPSSPP_PLATFORM(WIIU)
+void (*volatile g_wiiuVblankHook)();  // Wii U diag builds: scripted input and frame hashes (WiiU/diag)
+#endif
+
 void hleEnterVblank(u64 userdata, int cyclesLate) {
 	int vbCount = userdata;
+#if PPSSPP_PLATFORM(WIIU)
+	if (void (*hook)() = g_wiiuVblankHook)
+		hook();
+#endif
 
 	VERBOSE_LOG(Log::sceDisplay, "Enter VBlank %i", vbCount);
 

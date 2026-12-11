@@ -59,6 +59,9 @@ PpcIRJitBackend::PpcIRJitBackend(JitOptions &jitopt, IRBlockCache &blocks)
 }
 
 PpcIRJitBackend::~PpcIRJitBackend() {
+#if WIIU_DIAG
+	FuzzRelease();
+#endif
 }
 
 void PpcIRJit::RunLoopUntil(u64 globalticks) {

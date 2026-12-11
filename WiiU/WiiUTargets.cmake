@@ -46,6 +46,9 @@ target_sources(${CoreLibName} PRIVATE
 	GPU/GX2/StateMappingGX2.cpp
 )
 # The older direct MIPS -> PowerPC JIT (Core/MIPS/PPC/Legacy), off by default: "JIT" is the IR JIT then
+if(WIIU_DIAG)  # irfuzz: IR ops through the interpreter and the PowerPC back end (diag step)
+	target_sources(${CoreLibName} PRIVATE Core/MIPS/PPC/IrPpcFuzz.cpp)
+endif()
 if(WIIU_LEGACY_JIT)
 	target_sources(${CoreLibName} PRIVATE
 		Core/MIPS/PPC/Legacy/PpcAsm.cpp

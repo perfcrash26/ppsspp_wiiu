@@ -48,6 +48,12 @@ public:
 	void ClearAllBlocks() override;
 	void InvalidateBlock(IRBlockCache *irBlockCache, int block_num) override;
 
+#if WIIU_DIAG
+	// irfuzz (IrPpcFuzz.cpp, diag builds): insts compiled into a function that runs them on the MIPSState and returns.
+	const u8 *FuzzCompile(const std::vector<IRInst> &insts);
+	void FuzzRelease();
+#endif
+
 protected:
 	const CodeBlockCommon &CodeBlock() const override {
 		return *this;
@@ -147,6 +153,7 @@ private:
 	// consecutive memory ops of a block; dropped before other ops, after a write to that register and after a call.
 	int maskBase_ = -1;
 	bool maskCacheOn_ = false;  // the arena has guard pages (read at block start)
+	IRBlockCache *fuzzBlocks_ = nullptr;  // irfuzz (diag builds)
 	static bool IsMaskCacheOp(IROp op);
 	static bool WritesGPRDest(IROp op);
 };
