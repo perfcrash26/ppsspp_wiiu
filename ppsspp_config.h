@@ -117,6 +117,15 @@
     #endif
 #elif defined(__SWITCH__)
     #define PPSSPP_PLATFORM_SWITCH 1
+#elif defined(__wiiu__)
+    // Wii U (Espresso: three PowerPC 750 cores, big-endian), wut toolchain; GPU API is GX2
+    #define PPSSPP_ARCH_32BIT 1
+    #define PPSSPP_ARCH_POWERPC 1
+    #define PPSSPP_ARCH_PPC750 1
+    #define PPSSPP_PLATFORM_WIIU 1
+    #define PPSSPP_API_GX2 1
+    // no TLS on the Wii U (elf2rpl has no TLS relocations, wut no __tls_get_addr): thread_local and __thread are
+    // defined away for the whole build in CMakeLists.txt
 #elif defined(__ANDROID__)
     #define PPSSPP_PLATFORM_ANDROID 1
     #define PPSSPP_PLATFORM_LINUX 1
@@ -127,7 +136,7 @@
 #endif
 
 // Windows ARM/ARM64, and Windows UWP (all), are the only platform that don't do GL at all (until Apple finally removes it)
-#if !PPSSPP_PLATFORM(WINDOWS) || ((!PPSSPP_ARCH(ARM) && !PPSSPP_ARCH(ARM64)) && !PPSSPP_PLATFORM(UWP))
+#if (!PPSSPP_PLATFORM(WINDOWS) || ((!PPSSPP_ARCH(ARM) && !PPSSPP_ARCH(ARM64)) && !PPSSPP_PLATFORM(UWP))) && !PPSSPP_PLATFORM(WIIU)
 #define PPSSPP_API_ANY_GL 1
 #endif
 

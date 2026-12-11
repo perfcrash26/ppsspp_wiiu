@@ -1,0 +1,27 @@
+# Wii U, included at the end of CMakeLists.txt: drop the sources this platform cannot build (OpenGL, OpenXR) and add
+# the Wii U ones, without touching the source lists above; then the .rpx and .wuhb.
+function(wiiu_drop_sources target regex)
+	get_target_property(srcs ${target} SOURCES)
+	list(FILTER srcs EXCLUDE REGEX "${regex}")
+	set_property(TARGET ${target} PROPERTY SOURCES ${srcs})
+endfunction()
+wiiu_drop_sources(Common "Common/GPU/OpenGL/|Common/VR/|Common/MemArenaPosix|Common/MemArenaWin32|Common/MemArenaAndroid|Common/MemArenaDarwin")
+# in Common, which everything links last, so its users resolve wherever they are
+target_sources(Common PRIVATE
+	WiiU/PlatformStubsWiiU.cpp
+)
+
+# Link-time optimisation (on for builds; a few points of God of War on the console)
+option(WIIU_LTO "Wii U: link-time optimisation" ON)
+if(WIIU_LTO)
+	foreach(t Common ${CoreLibName} native ${TargetBin})
+		if(TARGET ${t})
+			target_compile_options(${t} PRIVATE -flto=8)
+		endif()
+	endforeach()
+	if(TargetBin)
+		target_link_options(${TargetBin} PRIVATE -flto=8)
+	endif()
+	# GCC emits the 64-bit atomic helper calls after LTO resolved the symbols: their definitions must be plain code
+	set_property(SOURCE WiiU/PlatformStubsWiiU.cpp APPEND PROPERTY COMPILE_OPTIONS -fno-lto)
+endif()

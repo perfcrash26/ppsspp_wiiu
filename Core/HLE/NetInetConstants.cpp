@@ -833,8 +833,10 @@ int convertInetErrnoHost2PSP(int error) {
 		return ERROR_INET_ENOTSOCK;
 	case ENOPROTOOPT:
 		return ERROR_INET_ENOPROTOOPT;
+#if ESHUTDOWN != ENETDOWN  // the same value on the Wii U toolchain
 	case ESHUTDOWN:
 		return ERROR_INET_ESHUTDOWN;
+#endif
 	case ECONNREFUSED:
 		return ERROR_INET_ECONNREFUSED;
 	case EADDRINUSE:

@@ -6,7 +6,7 @@ endif()
 
 add_subdirectory(armips)
 
-if(NOT USING_GLES2)
+if(NOT USING_GLES2 AND NOT WIIU)
 	add_subdirectory(glew)
 endif()
 
@@ -29,6 +29,19 @@ add_subdirectory(cmake/cpu_features EXCLUDE_FROM_ALL)
 set(SKIP_GLSLANG_INSTALL ON CACHE BOOL "" FORCE)
 set(ENABLE_GLSLANG_INSTALL OFF)
 add_subdirectory(glslang EXCLUDE_FROM_ALL)
+if(WIIU AND NOT TARGET OSDependent)
+	# glslang picks no OS layer for the Wii U; its pthread-based Unix one builds with wut
+	add_library(OSDependent STATIC glslang/glslang/OSDependent/Unix/ossource.cpp)
+	target_include_directories(OSDependent PRIVATE glslang)
+endif()
+if(WIIU)
+	# elf2rpl cannot convert PIC relocations (R_PPC_PLTREL24, R_PPC_LOCAL24PC); glslang turns PIC on
+	foreach(t glslang MachineIndependent GenericCodeGen OGLCompiler SPIRV OSDependent)
+		if(TARGET ${t})
+			set_target_properties(${t} PROPERTIES POSITION_INDEPENDENT_CODE OFF)
+		endif()
+	endforeach()
+endif()
 add_subdirectory(snappy)
 add_subdirectory(lua-build)
 add_subdirectory(minimp3)

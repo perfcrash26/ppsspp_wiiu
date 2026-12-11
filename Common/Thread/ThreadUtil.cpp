@@ -53,7 +53,11 @@ void RegisterAttachDetach(AttachDetachFunc attach, AttachDetachFunc detach) {
 #define _GNU_SOURCE
 #endif
 
-#if !PPSSPP_PLATFORM(WINDOWS)
+#if PPSSPP_PLATFORM(WIIU)
+#include <pthread.h>
+#include <unistd.h>
+#include <coreinit/thread.h>
+#elif !PPSSPP_PLATFORM(WINDOWS)
 #include <pthread.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -139,6 +143,8 @@ void SetCurrentThreadName(const char *threadName) {
 	wchar_t buffer[256];
 	ConvertUTF8ToWString(buffer, ARRAY_SIZE(buffer), threadName);
 	SetThreadDescription(GetCurrentThread(), buffer);
+#elif PPSSPP_PLATFORM(WIIU)
+	OSSetThreadName(OSGetCurrentThread(), threadName);  // the name must outlive the thread (callers pass literals)
 #elif PPSSPP_PLATFORM(ANDROID) || PPSSPP_PLATFORM(LINUX)
 	pthread_setname_np(pthread_self(), threadName);
 #elif defined(__APPLE__)

@@ -3,6 +3,11 @@ cmake_minimum_required(VERSION 3.16)
 project(PPSSPP)
 enable_testing()
 
+# Wii U (devkitPro's powerpc-eabi-cmake sets WIIU): see WiiU/WiiUConfig.cmake
+if(WIIU)
+	include(WiiU/WiiUConfig.cmake)
+endif()
+
 #This is supposed to work but doesn't!
 if(NOT ANDROID)
 	set(CMAKE_CXX_STANDARD 17)
@@ -105,7 +110,7 @@ if(${CMAKE_SYSTEM_NAME} MATCHES "Android")
 endif()
 
 # We only support Vulkan on Unix, macOS (by MoltenVK), Android and Windows.
-if(ANDROID OR WIN32 OR (UNIX AND NOT ARM_NO_VULKAN))
+if((ANDROID OR WIN32 OR (UNIX AND NOT ARM_NO_VULKAN)) AND NOT WIIU)
 	set(VULKAN ON)
 endif()
 
@@ -308,7 +313,7 @@ elseif(NOT OPENGL_LIBRARIES AND USING_GLES2)
 	set(OPENGL_LIBRARIES GLESv2 EGL)
 endif()
 
-if(NOT OPENGL_LIBRARIES)
+if(NOT OPENGL_LIBRARIES AND NOT WIIU)
 	if(POLICY CMP0072)
 		cmake_policy(SET CMP0072 NEW)
 	endif()
@@ -322,7 +327,7 @@ if(USING_EGL)
 	list(APPEND OPENGL_LIBRARIES ${EGL_LIBRARIES})
 endif()
 
-if(NOT LIBRETRO AND NOT IOS AND NOT MACOSX)
+if(NOT LIBRETRO AND NOT IOS AND NOT MACOSX AND NOT WIIU)
 	find_package(SDL2)
 	find_package(SDL2_ttf)
 	find_package(Fontconfig)
@@ -1985,7 +1990,11 @@ set(GPU_D3D11
 )
 
 # We build Vulkan even on Apple to avoid annoying build differences.
-set(GPU_IMPLS ${GPU_GLES} ${GPU_VULKAN})
+if(WIIU)
+	set(GPU_IMPLS ${GPU_VULKAN})  # GX2 backend added at the end (Wii U block)
+else()
+	set(GPU_IMPLS ${GPU_GLES} ${GPU_VULKAN})
+endif()
 if(WIN32)
 	list(APPEND GPU_IMPLS ${GPU_D3D11})
 endif()
@@ -2120,7 +2129,7 @@ if(WIN32)
 	)
 endif()
 
-if(LINUX OR ANDROID OR MACOSX OR IOS OR BSD)
+if(LINUX OR ANDROID OR MACOSX OR IOS OR BSD OR WIIU)
 	list(APPEND aemu_postoffice
 		ext/aemu_postoffice/client/sock_impl_linux.c
 	)
@@ -3287,4 +3296,9 @@ if(UNIX AND NOT ANDROID AND NOT APPLE)
 		FILES "${CMAKE_SOURCE_DIR}/assets/mime/ppsspp.xml"
 		DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/mime/packages"
 	)
+endif()
+
+# Wii U: platform sources and the app packages, see WiiU/WiiUTargets.cmake
+if(WIIU)
+	include(WiiU/WiiUTargets.cmake)
 endif()

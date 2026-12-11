@@ -148,6 +148,11 @@ void CPUInfo::Detect() {
 	OS64bit = true;
 #endif
 	num_cores = 1;
+#if PPSSPP_PLATFORM(WIIU)
+	// Espresso: three cores, one hardware thread each
+	num_cores = 3;
+	logical_cpu_count = 1;
+#endif
 
 #if PPSSPP_PLATFORM(UWP)
 	OS64bit = Mode64bit;  // TODO: Not always accurate!
