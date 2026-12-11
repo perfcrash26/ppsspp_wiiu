@@ -30,6 +30,7 @@
 #endif
 #include "GPU/Vulkan/GPU_Vulkan.h"
 #include "GPU/Software/SoftGpu.h"
+#include "GPU/GeFrontend.h"
 
 #if PPSSPP_API(D3D11)
 #include "GPU/D3D11/GPU_D3D11.h"
@@ -82,6 +83,8 @@ bool GPU_Init(GPUCore gpuCore, GraphicsContext *ctx, Draw::DrawContext *draw) {
 
 	gpu = createdGPU;
 	gpuDebug = createdGPU;
+	if (gpu)
+		GeFront::Start();  // threaded GE (off unless switched on)
 
 	return gpu != nullptr;
 }
@@ -91,6 +94,7 @@ bool GPU_Init(GPUCore gpuCore, GraphicsContext *ctx, Draw::DrawContext *draw) {
 #endif
 
 void GPU_Shutdown() {
+	GeFront::Stop();
 	delete gpu;
 	gpu = nullptr;
 	gpuDebug = nullptr;

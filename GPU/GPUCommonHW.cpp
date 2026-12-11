@@ -13,6 +13,7 @@
 #include "GPU/Common/DrawEngineCommon.h"
 #include "GPU/Common/TextureCacheCommon.h"
 #include "GPU/Common/FramebufferManagerCommon.h"
+#include "GPU/GeFrontend.h"
 #include "GPU/GeMemHooks.h"
 
 struct CommonCommandTableEntry {
@@ -505,6 +506,7 @@ void GPUCommonHW::UpdateCmdInfo() {
 }
 
 void GPUCommonHW::BeginHostFrame(const DisplayLayoutConfig &config) {
+	GeFront::DrainIfForeign();
 	GPUCommon::BeginHostFrame(config);
 	if (drawEngineCommon_->EverUsedExactEqualDepth() && !sawExactEqualDepth_) {
 		sawExactEqualDepth_ = true;
@@ -513,6 +515,7 @@ void GPUCommonHW::BeginHostFrame(const DisplayLayoutConfig &config) {
 }
 
 void GPUCommonHW::SetDisplayFramebuffer(u32 framebuf, u32 stride, GEBufferFormat format) {
+	GeFront::DrainIfForeign();
 	framebufferManager_->SetDisplayFramebuffer(framebuf, stride, format);
 	NotifyDisplay(framebuf, stride, format);
 }
@@ -532,6 +535,7 @@ void GPUCommonHW::PreExecuteOp(u32 op, u32 diff) {
 }
 
 void GPUCommonHW::PrepareCopyDisplayToOutput(const DisplayLayoutConfig &config) {
+	GeFront::DrainIfForeign();
 	drawEngineCommon_->FlushQueuedDepth();
 	// Flush anything left over.
 	drawEngineCommon_->Flush();
@@ -543,6 +547,7 @@ void GPUCommonHW::PrepareCopyDisplayToOutput(const DisplayLayoutConfig &config) 
 }
 
 void GPUCommonHW::CopyDisplayToOutput(const DisplayLayoutConfig &config) {
+	GeFront::DrainIfForeign();
 	framebufferManager_->CopyDisplayToOutput(config);
 	curFramebufferDirty_ = false;
 }
@@ -552,6 +557,7 @@ bool GPUCommonHW::PresentedThisFrame() const {
 }
 
 void GPUCommonHW::DoState(PointerWrap &p) {
+	GeFront::DrainIfForeign();
 	GPUCommon::DoState(p);
 
 	// TODO: Some of these things may not be necessary.
@@ -784,6 +790,11 @@ void GPUCommonHW::CheckDepthUsage(VirtualFramebuffer *vfb) {
 }
 
 void GPUCommonHW::InvalidateCache(u32 addr, int size, GPUInvalidationType type) {
+	// threaded GE: the inline run would have finished before the CPU wrote this memory, so the worker applies the
+	// invalidation after its current run instead of the CPU waiting for it (GoW: ~1 per frame, most of the wait)
+	if (GeFront::AfterRun([this, addr, size, type] { InvalidateCache(addr, size, type); }))
+		return;
+	GeFront::DrainIfForeign();
 	if (size > 0)
 		textureCache_->Invalidate(addr, size, type);
 	else
@@ -799,6 +810,7 @@ void GPUCommonHW::InvalidateCache(u32 addr, int size, GPUInvalidationType type) 
 }
 
 bool GPUCommonHW::FramebufferDirty() {
+	GeFront::DrainIfForeign();
 	if (!framebufferManager_)
 		return true;
 	VirtualFramebuffer *vfb = framebufferManager_->GetDisplayVFB();
@@ -811,6 +823,7 @@ bool GPUCommonHW::FramebufferDirty() {
 }
 
 bool GPUCommonHW::FramebufferReallyDirty() {
+	GeFront::DrainIfForeign();
 	if (!framebufferManager_)
 		return true;
 	VirtualFramebuffer *vfb = framebufferManager_->GetDisplayVFB();
@@ -982,6 +995,7 @@ void GPUCommonHW::Execute_Prim(u32 op, u32 diff) {
 	if (gstate_c.skipDrawReason & (SKIPDRAW_SKIPFRAME | SKIPDRAW_NON_DISPLAYED_FB)) {
 		// Rough estimate, not sure what's correct.
 		cyclesExecuted += vertexCost_ * count;
+		GE_PUBLISH_PROGRESS();
 		if (gstate.isModeClear()) {
 			gpuStats.numClears++;
 		}
@@ -1024,6 +1038,7 @@ void GPUCommonHW::Execute_Prim(u32 op, u32 diff) {
 			int cycles = vertexCost_ * count;
 			gpuStats.vertexGPUCycles += cycles;
 			cyclesExecuted += cycles;
+			GE_PUBLISH_PROGRESS();
 			// NOTE! We still have to advance vertex pointers!
 			gstate_c.vertexAddr += bytesRead;   // We know from the above check that it's not an indexed draw.
 			return;
@@ -1299,6 +1314,7 @@ bail:
 
 	if (!PSP_CoreParameter().compat.flags().FastEmulatedGPU) {
 		cyclesExecuted += cycles;
+		GE_PUBLISH_PROGRESS();
 	}
 }
 
@@ -1806,11 +1822,17 @@ void GPUCommonHW::Execute_TexFlush(u32 op, u32 diff) {
 }
 
 u32 GPUCommonHW::DrawSync(int mode) {
+	if (GeFront::SyncWaitOnWorker(GPU_SYNC_DRAW, 1, mode))  // threaded GE: waits without draining
+		return 0;
+	GeFront::Drain();
 	drawEngineCommon_->FlushQueuedDepth();
 	return GPUCommon::DrawSync(mode);
 }
 
 int GPUCommonHW::ListSync(int listid, int mode) {
+	if (GeFront::SyncWaitOnWorker(GPU_SYNC_LIST, listid, mode))  // threaded GE: waits without draining
+		return PSP_GE_LIST_COMPLETED;
+	GeFront::Drain();
 	drawEngineCommon_->FlushQueuedDepth();
 	return GPUCommon::ListSync(listid, mode);
 }

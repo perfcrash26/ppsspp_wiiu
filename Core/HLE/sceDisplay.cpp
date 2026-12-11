@@ -61,6 +61,7 @@
 #include "GPU/Common/FramebufferManagerCommon.h"
 #include "GPU/Common/PostShader.h"
 #include "GPU/Debugger/Record.h"
+#include "GPU/GeFrontend.h"
 
 struct FrameBufferState {
 	u32 topaddr;
@@ -582,6 +583,7 @@ void __DisplaySetDisplayLayoutConfig(const DisplayLayoutConfig &config) {
 }
 
 void __DisplayFlip(int cyclesLate) {
+	GeFront::DrainIfForeign();  // threaded GE: the flip reads framebuffer state the worker writes
 	if (!gpu) {
 		_dbg_assert_(gpu);
 		// Something has gone wrong.
@@ -829,6 +831,7 @@ static u32 sceDisplaySetMode(int displayMode, int displayWidth, int displayHeigh
 }
 
 void __DisplaySetFramebuf(u32 topaddr, int linesize, int pixelFormat, int sync) {
+	GeFront::DrainIfForeign();
 	FrameBufferState fbstate = {0};
 	fbstate.topaddr = topaddr;
 	fbstate.fmt = (GEBufferFormat)pixelFormat;

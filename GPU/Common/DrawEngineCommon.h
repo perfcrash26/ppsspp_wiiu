@@ -72,6 +72,8 @@ struct alignas(16) Plane8 {
 	float Test(int i, const float f[3]) const { return x[i] * f[0] + y[i] * f[1] + z[i] * f[2] + w[i]; }
 };
 
+bool GeFront_OnWorkerThread();  // GPU/GeFrontend.cpp
+
 class DrawEngineCommon {
 public:
 	DrawEngineCommon();
@@ -152,7 +154,7 @@ public:
 			return dec;
 		dec = new VertexDecoder();
 		_assert_(dec);
-		dec->SetVertexType(vertTypeID, decOptions_, decJitCache_);
+		dec->SetVertexType(vertTypeID, decOptions_, vjitOff_ || GeFront_OnWorkerThread() ? nullptr : decJitCache_);
 		decoderMap_.Insert(vertTypeID, dec);
 		return dec;
 	}
@@ -173,6 +175,7 @@ protected:
 	void UpdatePlanes();
 
 	void DecodeVerts(const VertexDecoder *dec, u8 *dest);
+	bool DecodeVertsSplit(const VertexDecoder *dec, u8 *dest);  // threaded GE: big flushes on several threads (GPU/GeDecodeSplit.cpp)
 	int DecodeInds();
 
 	int ComputeNumVertsToDecode() const;

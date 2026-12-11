@@ -481,6 +481,9 @@ static inline bool MergeRecentMemInfo(const PendingNotifyMem &info, size_t copyL
 	return false;
 }
 
+u64 GeFront_Ticks();  // GPU/GeFrontend.cpp: on the threaded GE worker, its run's ticks and CPU pc (no CPU state reads)
+u32 GeFront_CpuPc();
+
 void NotifyMemInfoPC(MemBlockFlags flags, uint32_t start, uint32_t size, uint32_t pc, const char *tagStr, size_t strLength) {
 	if (size == 0) {
 		return;
@@ -492,7 +495,7 @@ void NotifyMemInfoPC(MemBlockFlags flags, uint32_t start, uint32_t size, uint32_
 	// When the setting is off, we skip smaller info to keep things fast.
 	if (MemBlockInfoDetailed(size) && flags != MemBlockFlags::READ) {
 		PendingNotifyMem info{ flags, start, size };
-		info.ticks = CoreTiming::GetTicks();
+		info.ticks = GeFront_Ticks();
 		info.pc = pc;
 
 		size_t copyLength = strLength;
@@ -535,7 +538,7 @@ void NotifyMemInfoPC(MemBlockFlags flags, uint32_t start, uint32_t size, uint32_
 }
 
 void NotifyMemInfo(MemBlockFlags flags, uint32_t start, uint32_t size, const char *str, size_t strLength) {
-	NotifyMemInfoPC(flags, start, size, currentMIPS->pc, str, strLength);
+	NotifyMemInfoPC(flags, start, size, GeFront_CpuPc(), str, strLength);
 }
 
 void NotifyMemInfoCopy(uint32_t destPtr, uint32_t srcPtr, uint32_t size, const char *prefix) {
@@ -555,8 +558,8 @@ void NotifyMemInfoCopy(uint32_t destPtr, uint32_t srcPtr, uint32_t size, const c
 
 		PendingNotifyMem info{ MemBlockFlags::WRITE, destPtr, size };
 		info.copySrc = srcPtr;
-		info.ticks = CoreTiming::GetTicks();
-		info.pc = currentMIPS->pc;
+		info.ticks = GeFront_Ticks();
+		info.pc = GeFront_CpuPc();
 
 		// Store the prefix for now.  The correct tag will be calculated on flush.
 		truncate_cpy(info.tag, prefix);
@@ -628,6 +631,11 @@ static const char *FindWriteTagByFlag(MemBlockFlags flags, uint32_t start, uint3
 			FlushPendingMemInfo();
 	}
 
+	// The maps are marked under this lock (FlushPendingMemInfo); the threaded GE (GeFrontend.cpp) reads tags from its
+	// worker while the emulator thread flushes. flush == false: called from inside the flush, which holds it.
+	std::unique_lock<std::mutex> guard(pendingReadMutex, std::defer_lock);
+	if (flush)
+		guard.lock();
 	if (flags & MemBlockFlags::ALLOC) {
 		const char *tag = allocMap.FastFindWriteTag(MemBlockFlags::ALLOC, start, size);
 		if (tag)

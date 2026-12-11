@@ -94,6 +94,14 @@ public:
 	virtual void PreExecuteOp(u32 op, u32 diff) {}
 
 	DLResult ProcessDLQueue();
+	// bit i: list i is queued and not completed (GE thread: the lists a submitted run may still complete)
+	uint64_t UnfinishedListMask() const {
+		uint64_t m = 0;
+		for (int i : dlQueue)
+			if (dls[i].state != PSP_GE_DL_STATE_COMPLETED && dls[i].state != PSP_GE_DL_STATE_NONE)
+				m |= 1ULL << i;
+		return m;
+	}
 
 	u32 UpdateStall(int listid, u32 newstall, bool *runList);
 	u32 EnqueueList(u32 listpc, u32 stall, int subIntrBase, PSPPointer<PspGeListArgs> args, bool head, bool *runList);

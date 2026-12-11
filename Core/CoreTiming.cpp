@@ -40,6 +40,9 @@ int CPU_HZ = 222000000;
 #define INITIAL_SLICE_LENGTH 20000
 #define MAX_SLICE_LENGTH 100000000
 
+void GeFront_Poll();   // GPU/GeFrontend.cpp (threaded GE)
+void GeFront_Drain();
+
 namespace CoreTiming {
 
 static std::vector<EventType> event_types;
@@ -392,6 +395,7 @@ void ForceCheck()
 
 void Advance() {
 	PROFILE_THIS_SCOPE("advance");
+	::GeFront_Poll();  // threaded GE: schedule the interrupts and syncs its worker produced
 	int cyclesExecuted = slicelength - currentMIPS->downcount;
 	globalTimer += cyclesExecuted;
 	currentMIPS->downcount = slicelength;
@@ -425,6 +429,7 @@ void LogPendingEvents() {
 }
 
 void Idle(int maxIdle) {
+	::GeFront_Drain();  // threaded GE: never skip time past a GE event the worker has not handed over yet
 	int cyclesDown = currentMIPS->downcount;
 	if (maxIdle != 0 && cyclesDown > maxIdle)
 		cyclesDown = maxIdle;

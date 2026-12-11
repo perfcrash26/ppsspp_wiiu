@@ -6,6 +6,7 @@ function(wiiu_drop_sources target regex)
 	set_property(TARGET ${target} PROPERTY SOURCES ${srcs})
 endfunction()
 wiiu_drop_sources(Common "Common/GPU/OpenGL/|Common/VR/|Common/MemArenaPosix|Common/MemArenaWin32|Common/MemArenaAndroid|Common/MemArenaDarwin")
+wiiu_drop_sources(${CoreLibName} "GPU/GeWorkerStd")  # the threaded GE's worker: WiiU/GeWorkerWiiU.cpp
 # in Common, which everything links last, so its users resolve wherever they are
 target_sources(Common PRIVATE
 	WiiU/WiiUHeaps.cpp
@@ -30,6 +31,7 @@ target_sources(${CoreLibName} PRIVATE
 	Core/MIPS/PPC/IrPpcRegCache.cpp
 	GPU/Common/VertexDecoderPPC.cpp
 	GPU/Common/VertexDecoderPPCNative.cpp
+	WiiU/GeWorkerWiiU.cpp
 )
 # The older direct MIPS -> PowerPC JIT (Core/MIPS/PPC/Legacy), off by default: "JIT" is the IR JIT then
 if(WIIU_LEGACY_JIT)

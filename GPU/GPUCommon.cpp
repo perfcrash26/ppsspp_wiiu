@@ -14,6 +14,7 @@
 #include "GPU/GeDisasm.h"
 #include "GPU/GPU.h"
 #include "GPU/GPUCommon.h"
+#include "GPU/GeFrontend.h"
 #include "GPU/GPUState.h"
 #include "Core/Config.h"
 #include "Core/Core.h"
@@ -148,6 +149,7 @@ void GPUCommon::PopDLQueue() {
 }
 
 bool GPUCommon::BusyDrawing() {
+	GeFront::Drain();  // threaded GE: the CPU side reads or changes list state
 	u32 state = DrawSync(1);
 	if (state == PSP_GE_LIST_DRAWING || state == PSP_GE_LIST_STALLING) {
 		if (currentList && currentList->state != PSP_GE_DL_STATE_PAUSED) {
@@ -174,6 +176,9 @@ void GPUCommon::DumpNextFrame() {
 }
 
 u32 GPUCommon::DrawSync(int mode) {
+	if (GeFront::SyncWaitOnWorker(GPU_SYNC_DRAW, 1, mode))  // threaded GE: waits without draining
+		return 0;
+	GeFront::Drain();
 	gpuStats.numDrawSyncs++;
 
 	if (mode < 0 || mode > 1)
@@ -224,6 +229,9 @@ void GPUCommon::CheckDrawSync() {
 }
 
 int GPUCommon::ListSync(int listid, int mode) {
+	if (GeFront::SyncWaitOnWorker(GPU_SYNC_LIST, listid, mode))  // threaded GE: waits without draining
+		return PSP_GE_LIST_COMPLETED;
+	GeFront::Drain();
 	gpuStats.numListSyncs++;
 
 	if (listid < 0 || listid >= DisplayListMaxCount)
@@ -270,6 +278,7 @@ int GPUCommon::ListSync(int listid, int mode) {
 }
 
 int GPUCommon::GetStack(int index, u32 stackPtr) {
+	GeFront::Drain();  // threaded GE: the CPU side reads or changes list state
 	if (!currentList) {
 		// Seems like it doesn't return an error code?
 		return 0;
@@ -302,6 +311,7 @@ static void CopyMatrix24(u32_le *result, const float *mtx, u32 count, u32 cmdbit
 }
 
 bool GPUCommon::GetMatrix24(GEMatrixType type, u32_le *result, u32 cmdbits) {
+	GeFront::Drain();  // threaded GE: the CPU side reads or changes list state
 	switch (type) {
 	case GE_MTX_BONE0:
 	case GE_MTX_BONE1:
@@ -349,6 +359,7 @@ void GPUCommon::ResetMatrices() {
 }
 
 u32 GPUCommon::EnqueueList(u32 listpc, u32 stall, int subIntrBase, PSPPointer<PspGeListArgs> args, bool head, bool *runList) {
+	GeFront::Drain();  // threaded GE: the CPU side reads or changes list state
 	*runList = false;
 
 	// TODO Check the stack values in missing arg and ajust the stack depth
@@ -468,6 +479,7 @@ u32 GPUCommon::EnqueueList(u32 listpc, u32 stall, int subIntrBase, PSPPointer<Ps
 }
 
 u32 GPUCommon::DequeueList(int listid) {
+	GeFront::Drain();  // threaded GE: the CPU side reads or changes list state
 	if (listid < 0 || listid >= DisplayListMaxCount || dls[listid].state == PSP_GE_DL_STATE_NONE)
 		return SCE_KERNEL_ERROR_INVALID_ID;
 
@@ -490,6 +502,7 @@ u32 GPUCommon::DequeueList(int listid) {
 }
 
 u32 GPUCommon::UpdateStall(int listid, u32 newstall, bool *runList) {
+	GeFront::Drain();  // threaded GE: the CPU side reads or changes list state
 	*runList = false;
 	if (listid < 0 || listid >= DisplayListMaxCount || dls[listid].state == PSP_GE_DL_STATE_NONE)
 		return SCE_KERNEL_ERROR_INVALID_ID;
@@ -504,6 +517,7 @@ u32 GPUCommon::UpdateStall(int listid, u32 newstall, bool *runList) {
 }
 
 u32 GPUCommon::Continue(bool *runList) {
+	GeFront::Drain();  // threaded GE: the CPU side reads or changes list state
 	*runList = false;
 	if (!currentList)
 		return 0;
@@ -545,6 +559,7 @@ u32 GPUCommon::Continue(bool *runList) {
 }
 
 u32 GPUCommon::Break(int mode) {
+	GeFront::Drain();  // threaded GE: the CPU side reads or changes list state
 	if (mode < 0 || mode > 1)
 		return SCE_KERNEL_ERROR_INVALID_MODE;
 
@@ -609,6 +624,7 @@ u32 GPUCommon::Break(int mode) {
 }
 
 void GPUCommon::PSPFrame() {
+	GeFront::DrainIfForeign();  // threaded GE: frame-end state is shared with the worker
 	immCount_ = 0;
 	if (dumpNextFrame_) {
 		NOTICE_LOG(Log::G3D, "DUMPING THIS FRAME");
@@ -667,6 +683,7 @@ void GPUCommon::UpdatePC(u32 currentPC, u32 newPC) {
 	u32 executed = (currentPC - cycleLastPC) / 4;
 	cyclesExecuted += 2 * executed;
 	cycleLastPC = newPC;
+	GE_PUBLISH_PROGRESS();
 
 	// Exit the runloop and recalculate things.  This happens a lot in some games.
 	if (currentList)
@@ -676,6 +693,7 @@ void GPUCommon::UpdatePC(u32 currentPC, u32 newPC) {
 }
 
 void GPUCommon::ReapplyGfxState() {
+	GeFront::Drain();  // threaded GE: the CPU side reads or changes list state
 	// The commands are embedded in the command memory so we can just reexecute the words. Convenient.
 	// To be safe we pass 0xFFFFFFFF as the diff.
 
@@ -712,6 +730,7 @@ void GPUCommon::ReapplyGfxState() {
 }
 
 uint32_t GPUCommon::SetAddrTranslation(uint32_t value) {
+	GeFront::Drain();  // threaded GE: the CPU side reads or changes list state
 	std::swap(edramTranslation_, value);
 	return value;
 }
@@ -727,9 +746,16 @@ inline void GPUCommon::UpdateState(GPURunState state) {
 }
 
 // This is now called when coreState == CORE_RUNNING_GE, in addition to from the various sceGe commands.
+
 DLResult GPUCommon::ProcessDLQueue() {
+	if (GeFront::TakeRun())  // threaded GE: the worker runs the queue
+		return DLResult::Done;
+	struct RunEnd {  // every exit: the CPU may run from here on; the run's GE cycles (threaded GE)
+		const int &cycles;
+		~RunEnd() { GeMem_SyncPoint(); GeFront::RunDone(cycles); }
+	} runEnd{ cyclesExecuted };
 	if (!resumingFromDebugBreak_) {
-		startingTicks = CoreTiming::GetTicks();
+		startingTicks = GeFront::Ticks();  // on the GE worker: the ticks when the run was submitted
 		cyclesExecuted = 0;
 
 		// ?? Seems to be correct behaviour to process the list anyway?
@@ -1201,6 +1227,7 @@ void GPUCommon::Execute_BoundingBox(u32 op, u32 diff) {
 
 	// Approximate based on timings of several counts on a PSP.
 	cyclesExecuted += count * 22;
+	GE_PUBLISH_PROGRESS();
 
 	const u32 vertType = gstate.vertType;
 
@@ -1534,10 +1561,12 @@ void GPUCommon::DoState(PointerWrap &p) {
 }
 
 void GPUCommon::InterruptStart(int listid) {
+	GeFront::Drain();  // threaded GE: the CPU side reads or changes list state
 	interruptRunning = true;
 }
 
 void GPUCommon::InterruptEnd(int listid) {
+	GeFront::Drain();  // threaded GE: the CPU side reads or changes list state
 	interruptRunning = false;
 	isbreak = false;
 
@@ -1564,6 +1593,7 @@ void GPUCommon::InterruptEnd(int listid) {
 
 // TODO: Maybe cleaner to keep this in GE and trigger the clear directly?
 void GPUCommon::SyncEnd(GPUSyncType waitType, int listid, bool wokeThreads) {
+	GeFront::Drain();  // threaded GE: the CPU side reads or changes list state
 	if (waitType == GPU_SYNC_DRAW && wokeThreads)
 	{
 		for (int i = 0; i < DisplayListMaxCount; ++i) {
@@ -1915,9 +1945,11 @@ void GPUCommon::DoBlockTransfer(u32 skipDrawReason) {
 	GeMem_TransferDone(cyclesExecuted);  // a pending copy holds the GE's published progress here
 	// TODO: Correct timing appears to be 1.9, but erring a bit low since some of our other timing is inaccurate.
 	cyclesExecuted += ((height * width * bpp) * 16) / 10;
+	GE_PUBLISH_PROGRESS();
 }
 
 bool GPUCommon::PerformMemoryCopy(u32 dest, u32 src, int size, GPUCopyFlag flags) {
+	GeFront::DrainIfForeign();
 	if (size == 0) {
 		_dbg_assert_msg_(false, "Zero-sized PerformMemoryCopy: %08x -> %08x, size %d (flag: %d)", src, dest, size, (int)flags);
 		return false;
@@ -1963,6 +1995,7 @@ bool GPUCommon::PerformMemoryCopy(u32 dest, u32 src, int size, GPUCopyFlag flags
 }
 
 bool GPUCommon::PerformMemorySet(u32 dest, u8 v, int size) {
+	GeFront::DrainIfForeign();
 	if (size == 0) {
 		_dbg_assert_msg_(false, "Zero-sized PerformMemorySet: %08x, value %02x, size %d", dest, v, size);
 		return false;
@@ -1997,6 +2030,7 @@ bool GPUCommon::PerformMemorySet(u32 dest, u8 v, int size) {
 }
 
 bool GPUCommon::PerformReadbackToMemory(u32 dest, int size) {
+	GeFront::DrainIfForeign();
 	if (Memory::IsVRAMAddress(dest)) {
 		return PerformMemoryCopy(dest, dest, size, GPUCopyFlag::FORCE_DST_MATCH_MEM);
 	}
@@ -2004,6 +2038,7 @@ bool GPUCommon::PerformReadbackToMemory(u32 dest, int size) {
 }
 
 bool GPUCommon::PerformWriteColorFromMemory(u32 dest, int size) {
+	GeFront::DrainIfForeign();
 	if (Memory::IsVRAMAddress(dest)) {
 		recorder_.NotifyUpload(dest, size);
 		return PerformMemoryCopy(dest, dest, size, GPUCopyFlag::FORCE_SRC_MATCH_MEM | GPUCopyFlag::DEBUG_NOTIFIED);
@@ -2020,6 +2055,7 @@ void GPUCommon::PerformWriteFormattedFromMemory(u32 addr, int size, int frameWid
 }
 
 bool GPUCommon::PerformWriteStencilFromMemory(u32 dest, int size, WriteStencil flags) {
+	GeFront::DrainIfForeign();
 	if (framebufferManager_->MayIntersectFramebufferColor(dest)) {
 		framebufferManager_->PerformWriteStencilFromMemory(dest, size, flags);
 		return true;

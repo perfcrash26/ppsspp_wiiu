@@ -2084,6 +2084,9 @@ set(GPU_SOURCES
 	GPU/GPU.cpp
 	GPU/GPU.h
 	GPU/GPUCommon.cpp
+	GPU/GeFrontend.cpp
+	GPU/GeWorkerStd.cpp
+	GPU/GeDecodeSplit.cpp
 	GPU/GPUCommon.h
 	GPU/GPUCommonHW.cpp
 	GPU/GPUCommonHW.h

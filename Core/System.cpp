@@ -143,6 +143,7 @@ std::string GetGPUBackendDevice() {
 }
 
 void CPU_Shutdown(bool success);
+void GeFront_Stop();  // GPU/GeFrontend.cpp
 
 static Path SymbolMapFilename(const Path &currentFilename, const char *ext) {
 	File::FileInfo info{};
@@ -533,6 +534,7 @@ void CPU_Shutdown(bool success) {
 
 	Replacement_Shutdown();
 
+	GeFront_Stop();  // threaded GE: the worker must be gone before CoreTiming, HLE and memory shut down
 	CoreTiming::Shutdown();
 	__KernelShutdown();
 	HLEShutdown();

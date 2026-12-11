@@ -40,6 +40,7 @@
 #include "Core/HLE/KernelWaitHelpers.h"
 #include "GPU/GPUState.h"
 #include "GPU/GPUCommon.h"
+#include "GPU/GeFrontend.h"
 
 static const int LIST_ID_MAGIC = 0x35000000;
 
@@ -72,6 +73,7 @@ public:
 		}
 
 		GeInterruptData intrdata = ge_pending_cb.front();
+		GeFront::Drain();  // threaded GE: the handler reads the list
 		DisplayList* dl = gpu->getList(intrdata.listid);
 
 		if (dl == NULL) {
@@ -155,6 +157,7 @@ public:
 		GeInterruptData intrdata = ge_pending_cb.front();
 		ge_pending_cb.pop_front();
 
+		GeFront::Drain();  // threaded GE: the handler reads the list
 		DisplayList* dl = gpu->getList(intrdata.listid);
 		if (!dl->interruptsEnabled) {
 			ERROR_LOG_REPORT(Log::sceGe, "Unable to finish GE interrupt: list has interrupts disabled, should not happen");
@@ -210,9 +213,10 @@ static void __GeExecuteInterrupt(u64 userdata, int cyclesLate) {
 	__TriggerInterrupt(PSP_INTR_IMMEDIATE, PSP_GE_INTR, PSP_INTR_SUB_NONE);
 }
 
-static void __GeCheckCycles(u64 userdata, int cyclesLate) {
-	// Deprecated
-}
+// Threaded GE (GPU/GeFrontend.cpp): the CPU reached the GE worker's published progress. It uses the deprecated
+// GeCycleEvent slot, so the event table and save states stay as in stock PPSSPP.
+static void __GeDeadline(u64 userdata, int cyclesLate) { GeFront::DeadlineReached(); }
+int __GeDeadlineEvent() { return geCycleEvent; }
 
 void __GeInit() {
 	memset(&ge_used_callbacks, 0, sizeof(ge_used_callbacks));
@@ -223,8 +227,8 @@ void __GeInit() {
 	geSyncEvent = CoreTiming::RegisterEvent("GeSyncEvent", &__GeExecuteSync);
 	geInterruptEvent = CoreTiming::RegisterEvent("GeInterruptEvent", &__GeExecuteInterrupt);
 
-	// Deprecated
-	geCycleEvent = CoreTiming::RegisterEvent("GeCycleEvent", &__GeCheckCycles);
+	// Deprecated (its slot carries the threaded GE's deadline event)
+	geCycleEvent = CoreTiming::RegisterEvent("GeCycleEvent", &__GeDeadline);
 
 	listWaitingThreads.clear();
 	drawWaitingThreads.clear();
@@ -261,7 +265,7 @@ void __GeDoState(PointerWrap &p) {
 	Do(p, geInterruptEvent);
 	CoreTiming::RestoreRegisterEvent(geInterruptEvent, "GeInterruptEvent", &__GeExecuteInterrupt);
 	Do(p, geCycleEvent);
-	CoreTiming::RestoreRegisterEvent(geCycleEvent, "GeCycleEvent", &__GeCheckCycles);
+	CoreTiming::RestoreRegisterEvent(geCycleEvent, "GeCycleEvent", &__GeDeadline);
 
 	Do(p, listWaitingThreads);
 	Do(p, drawWaitingThreads);
@@ -273,6 +277,10 @@ void __GeShutdown() {
 }
 
 bool __GeTriggerSync(GPUSyncType type, int id, u64 atTicks) {
+	if (GeFront::OnWorker()) {  // CoreTiming isn't thread-safe: schedule it on the emulator thread at the next drain
+		GeFront::Defer([=] { __GeTriggerSync(type, id, atTicks); });
+		return true;
+	}
 	u64 userdata = (u64)id << 32 | (u64)type;
 	s64 future = atTicks - CoreTiming::GetTicks();
 	if (type == GPU_SYNC_DRAW) {
@@ -293,6 +301,10 @@ bool __GeTriggerInterrupt(int listid, u32 pc, u64 atTicks) {
 	ge_pending_cb.push_back(intrdata);
 
 	u64 userdata = (u64)listid << 32 | (u64) pc;
+	if (GeFront::OnWorker()) {  // late is fine: an interrupt whose tick has passed fires at once
+		GeFront::Defer([=] { CoreTiming::ScheduleEvent(std::max<s64>(0, (s64)(atTicks - CoreTiming::GetTicks())), geInterruptEvent, userdata); });
+		return true;
+	}
 	CoreTiming::ScheduleEvent(atTicks - CoreTiming::GetTicks(), geInterruptEvent, userdata);
 	return true;
 }
@@ -472,6 +484,7 @@ static int sceGeBreak(u32 mode, u32 unknownPtr) {
 }
 
 static u32 sceGeSetCallback(u32 structAddr) {
+	GeFront::Drain();  // threaded GE: callbacks change only between runs
 	int cbID = -1;
 	for (size_t i = 0; i < ARRAY_SIZE(ge_used_callbacks); ++i) {
 		if (!ge_used_callbacks[i]) {
@@ -508,6 +521,7 @@ static u32 sceGeSetCallback(u32 structAddr) {
 }
 
 static int sceGeUnsetCallback(u32 cbID) {
+	GeFront::Drain();  // threaded GE: interrupts of finished runs still reach the old callback
 	if (cbID >= ARRAY_SIZE(ge_used_callbacks)) {
 		return hleLogWarning(Log::sceGe, SCE_KERNEL_ERROR_INVALID_ID, "invalid callback id");
 	}
@@ -573,6 +587,7 @@ static int sceGeGetMtx(int type, u32 matrixPtr) {
 }
 
 static u32 sceGeGetCmd(int cmd) {
+	GeFront::Drain();  // threaded GE: reads gstate
 	if (cmd >= 0 && cmd < (int)ARRAY_SIZE(gstate.cmdmem)) {
 		// Does not mask away the high bits.  But matrix regs don't read back.
 		u32 val = gstate.cmdmem[cmd];

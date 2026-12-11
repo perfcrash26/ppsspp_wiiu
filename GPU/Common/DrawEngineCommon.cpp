@@ -797,6 +797,8 @@ void DrawEngineCommon::DecodeVerts(const VertexDecoder *dec, u8 *dest) {
 		GeMem_Fence((const u8 *)dv.verts + dv.indexLowerBound * dec->VertexSize(),
 		            (size_t)(dv.indexUpperBound - dv.indexLowerBound + 1) * dec->VertexSize());
 	}
+	if (DecodeVertsSplit(dec, dest))  // threaded GE: a big flush decoded on several threads (GPU/GeDecodeSplit.cpp)
+		return;
 	// Note that this should be able to continue a partial decode - we don't necessarily start from zero here (although we do most of the time).
 	int i = decodeVertsCounter_;
 	const int stride = (int)dec->GetDecVtxFmt().stride;
