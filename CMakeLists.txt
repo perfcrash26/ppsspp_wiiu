@@ -1503,6 +1503,14 @@ elseif(WIN32)
 	# Don't care about SDL.
 	set(TargetBin PPSSPPWindows)
 elseif(LIBRETRO)
+elseif(WIIU)
+	# the platform layer is added to Common at the end of this file
+	set(TargetBin PPSSPP)
+	list(APPEND nativeExtra
+		WiiU/WiiUMain.cpp
+		WiiU/WiiUHost.cpp
+		WiiU/GX2GraphicsContext.cpp
+	)
 else()
 	if(GOLD)
 		set(TargetBin PPSSPPGold)

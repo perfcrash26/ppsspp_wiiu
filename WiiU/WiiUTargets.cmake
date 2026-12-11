@@ -62,6 +62,13 @@ if(WIIU_LEGACY_JIT)
 endif()
 if(TargetBin)
 	target_link_options(${TargetBin} PRIVATE -Wl,--wrap=ftruncate)  # WiiU/MemoryUtilWiiU.cpp
+	wut_create_rpx(${TargetBin})
+	# PPSSPP's assets ride in the bundle (mounted at fs:/vol/content when the app runs): the installs above copied
+	# them to the build folder's assets/
+	file(REMOVE_RECURSE "${CMAKE_BINARY_DIR}/wuhb-content")
+	file(COPY "${CMAKE_BINARY_DIR}/assets" DESTINATION "${CMAKE_BINARY_DIR}/wuhb-content")
+	wut_create_wuhb(${TargetBin} NAME "${WIIU_APP_NAME}" SHORTNAME "${WIIU_APP_NAME}" AUTHOR "PPSSPP team, Wii U port"
+		CONTENT "${CMAKE_BINARY_DIR}/wuhb-content" ICON "${CMAKE_SOURCE_DIR}/icons/hicolor/128x128/apps/ppsspp.png")
 endif()
 
 # Link-time optimisation (on for builds; a few points of God of War on the console)

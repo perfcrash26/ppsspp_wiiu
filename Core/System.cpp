@@ -628,7 +628,7 @@ bool PSP_InitStart(const CoreParameter &coreParam) {
 
 	Core_NotifyLifecycle(CoreLifecycle::STARTING);
 
-	g_loadingThread = std::thread([errorString]() {
+	auto loader = [errorString]() {
 		SetCurrentThreadName("ExecLoader");
 
 		AndroidJNIThreadContext jniContext;
@@ -678,7 +678,15 @@ bool PSP_InitStart(const CoreParameter &coreParam) {
 		InitGPU(errorString);
 #endif
 		g_bootState = BootState::Complete;
-	});
+	};
+#if PPSSPP_PLATFORM(WIIU)
+	// The load creates the JIT, whose code area only the codegen core may switch; this (UI) thread runs there and a
+	// loader thread can't be moved there on the console. The empty thread keeps PSP_InitUpdate's join.
+	loader();
+	g_loadingThread = std::thread([]() {});
+#else
+	g_loadingThread = std::thread(loader);
+#endif
 
 	return true;
 }

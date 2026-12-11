@@ -808,6 +808,9 @@ void RestoreDefault() {
 	}
 #elif PPSSPP_PLATFORM(IOS)
 	SetDefaultKeyMap(DEFAULT_MAPPING_IOS_PAD, false);
+#elif PPSSPP_PLATFORM(WIIU)
+	// WiiUHost reports the GamePad as an XInput pad, buttons by position (Wii U B = bottom = cross)
+	SetDefaultKeyMap(DEFAULT_MAPPING_XINPUT, true);
 #else
 	SetDefaultKeyMap(DEFAULT_MAPPING_KEYBOARD, true);
 	SetDefaultKeyMap(DEFAULT_MAPPING_PAD, false);
