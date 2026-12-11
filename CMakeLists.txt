@@ -3001,6 +3001,11 @@ if(UNITTEST)
 		unittest/TestVFS.cpp
 		unittest/TestRiscVEmitter.cpp
 		unittest/TestLoongArch64Emitter.cpp
+		unittest/TestPpcEmitter.cpp
+		Common/ppcEmitter.cpp  # the Wii U recompiler's emitter (only words written: builds on any host)
+		unittest/TestWiiUVertexReuse.cpp
+		GPU/GX2/VertexReuseGX2.cpp  # the Wii U GX2 vertex copy reuse and GE write tracking (no SDK calls)
+		WiiU/WiiUGeWrites.cpp
 		unittest/TestSoftwareGPUJit.cpp
 		unittest/TestThreadManager.cpp
 		unittest/JitHarness.cpp

@@ -1359,6 +1359,8 @@ bool TestArm64Emitter();
 bool TestX64Emitter();
 bool TestRiscVEmitter();
 bool TestLoongArch64Emitter();
+bool TestPpcEmitter();
+bool TestWiiUVertexReuse();
 bool TestShaderGenerators();
 bool TestSoftwareGPUJit();
 bool TestIRPassSimplify();
@@ -1381,6 +1383,8 @@ TestItem availableTests[] = {
 #if PPSSPP_ARCH(AMD64) || PPSSPP_ARCH(X86) || PPSSPP_ARCH(LOONGARCH64)
 	TEST_ITEM(LoongArch64Emitter),
 #endif
+	TEST_ITEM(PpcEmitter),
+	TEST_ITEM(WiiUVertexReuse),
 	TEST_ITEM(VertexJit),
 	TEST_ITEM(Asin),
 	TEST_ITEM(SinCos),
