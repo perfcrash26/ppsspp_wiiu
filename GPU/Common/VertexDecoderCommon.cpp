@@ -321,7 +321,14 @@ void VertexDecoder::Step_WeightsU16Skin(const VertexDecoder *dec, const u8 *ptr,
 
 void VertexDecoder::Step_WeightsFloatSkin(const VertexDecoder *dec, const u8 *ptr, u8 *decoded) {
 	const float_le *wdata = (const float_le *)(ptr);
+#if COMMON_BIG_ENDIAN
+	float weights[8];
+	for (int j = 0; j < dec->nweights; j++)
+		weights[j] = wdata[j];
+	dec->ComputeSkinMatrix(weights);
+#else
 	dec->ComputeSkinMatrix(wdata);
+#endif
 }
 
 void VertexDecoder::Step_TcU8ToFloat(const VertexDecoder *dec, const u8 *ptr, u8 *decoded) {
@@ -564,7 +571,8 @@ void VertexDecoder::Step_ColorInvalid(const VertexDecoder *dec, const u8 *ptr, u
 
 void VertexDecoder::Step_Color565(const VertexDecoder *dec, const u8 *ptr, u8 *decoded) {
 	u16 cdata = *(const u16_le *)(ptr + dec->coloff);
-	u32 *c = (u32 *)(decoded + dec->decFmt.c0off);
+	// Decoded colors are R, G, B, A bytes in memory (Step_Color8888 copies them), so store little-endian.
+	u32_le *c = (u32_le *)(decoded + dec->decFmt.c0off);
 	*c = RGB565ToRGBA8888(cdata);
 }
 
@@ -574,7 +582,7 @@ void VertexDecoder::Step_Color5551(const VertexDecoder *dec, const u8 *ptr, u8 *
 	if (!alpha) {
 		gstate_c.vertexFullAlpha = false;
 	}
-	u32 *c = (u32 *)(decoded + dec->decFmt.c0off);
+	u32_le *c = (u32_le *)(decoded + dec->decFmt.c0off);
 	*c = RGBA5551ToRGBA8888(cdata);
 }
 
@@ -583,7 +591,7 @@ void VertexDecoder::Step_Color4444(const VertexDecoder *dec, const u8 *ptr, u8 *
 	if ((cdata >> 12) != 0xF) {
 		gstate_c.vertexFullAlpha = false;
 	}
-	u32 *c = (u32 *)(decoded + dec->decFmt.c0off);
+	u32_le *c = (u32_le *)(decoded + dec->decFmt.c0off);
 	*c = RGBA4444ToRGBA8888(cdata);
 }
 
@@ -732,7 +740,12 @@ void VertexDecoder::Step_NormalS16Skin(const VertexDecoder *dec, const u8 *ptr, 
 void VertexDecoder::Step_NormalFloatSkin(const VertexDecoder *dec, const u8 *ptr, u8 *decoded) {
 	float *normal = (float *)(decoded + dec->decFmt.nrmoff);
 	const float_le *fn = (const float_le *)(ptr + dec->nrmoff);
+#if COMMON_BIG_ENDIAN
+	const float fnHost[3] = { fn[0], fn[1], fn[2] };
+	Norm3ByMatrix43(normal, fnHost, skinMatrix);
+#else
 	Norm3ByMatrix43(normal, fn, skinMatrix);
+#endif
 }
 
 void VertexDecoder::Step_NormalS8Morph(const VertexDecoder *dec, const u8 *ptr, u8 *decoded) {
@@ -866,9 +879,17 @@ void VertexDecoder::Step_PosS16(const VertexDecoder *dec, const u8 *ptr, u8 *dec
 }
 
 void VertexDecoder::Step_PosFloat(const VertexDecoder *dec, const u8 *ptr, u8 *decoded) {
+#ifdef COMMON_BIG_ENDIAN
+	float *v = (float *)(decoded + dec->decFmt.posoff);
+	const float_le *fv = (const float_le *)(ptr + dec->posoff);
+	v[0] = fv[0];
+	v[1] = fv[1];
+	v[2] = fv[2];
+#else
 	u8 *v = (u8 *)(decoded + dec->decFmt.posoff);
 	const u8 *fv = (const u8*)(ptr + dec->posoff);
 	memcpy(v, fv, 12);
+#endif
 }
 
 void VertexDecoder::Step_PosS8Skin(const VertexDecoder *dec, const u8 *ptr, u8 *decoded) {
@@ -888,7 +909,12 @@ void VertexDecoder::Step_PosS16Skin(const VertexDecoder *dec, const u8 *ptr, u8 
 void VertexDecoder::Step_PosFloatSkin(const VertexDecoder *dec, const u8 *ptr, u8 *decoded) {
 	float *pos = (float *)(decoded + dec->decFmt.posoff);
 	const float_le *fn = (const float_le *)(ptr + dec->posoff);
+#if COMMON_BIG_ENDIAN
+	const float fnHost[3] = { fn[0], fn[1], fn[2] };
+	Vec3ByMatrix43(pos, fnHost, skinMatrix);
+#else
 	Vec3ByMatrix43(pos, fn, skinMatrix);
+#endif
 }
 
 void VertexDecoder::Step_PosInvalid(const VertexDecoder *dec, const u8 *ptr, u8 *decoded) {
@@ -918,9 +944,18 @@ void VertexDecoder::Step_PosS16Through(const VertexDecoder *dec, const u8 *ptr, 
 
 void VertexDecoder::Step_PosFloatThrough(const VertexDecoder *dec, const u8 *ptr, u8 *decoded) {
 	float *v = (float *)(decoded + dec->decFmt.posoff);
+#ifdef COMMON_BIG_ENDIAN
+	// PSP floats are little-endian (a raw copy turned PPGe's 480.0 into a denormal: dialogs collapsed to nothing)
+	const float_le *fv = (const float_le *)(ptr + dec->posoff);
+	v[0] = fv[0];
+	v[1] = fv[1];
+	const float z = fv[2];
+	v[2] = z > 65535.0f ? 65535.0f : (z < 0.0f ? 0.0f : z);
+#else
 	const float *fv = (const float *)(ptr + dec->posoff);
 	memcpy(v, fv, 8);
 	v[2] = fv[2] > 65535.0f ? 65535.0f : (fv[2] < 0.0f ? 0.0f : fv[2]);
+#endif
 }
 
 void VertexDecoder::Step_PosS8Morph(const VertexDecoder *dec, const u8 *ptr, u8 *decoded) {

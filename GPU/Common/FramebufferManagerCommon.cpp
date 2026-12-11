@@ -1407,9 +1407,19 @@ Draw::Texture *FramebufferManagerCommon::MakePixelTexture(const u8 *srcPixels, G
 	// TODO: We can just change the texture format and flip some bits around instead of this.
 	// Could share code with the texture cache perhaps.
 	auto generateTexture = [&](uint8_t *data, const uint8_t *initData, uint32_t w, uint32_t h, uint32_t d, uint32_t byteStride, uint32_t sliceByteStride) {
+#if COMMON_BIG_ENDIAN
+		std::vector<u16> row16(width);  // PSP memory is little-endian; the converters take host-order pixels
+#endif
 		for (int y = 0; y < height; y++) {
-			const u16_le *src16 = (const u16_le *)srcPixels + srcStride * y;
-			const u32_le *src32 = (const u32_le *)srcPixels + srcStride * y;
+			const u16 *src16 = (const u16 *)srcPixels + srcStride * y;
+			const u32 *src32 = (const u32 *)srcPixels + srcStride * y;
+#if COMMON_BIG_ENDIAN
+			if (srcPixelFormat != GE_FORMAT_8888) {
+				for (int i = 0; i < width; i++)
+					row16[i] = ((const u16_le *)src16)[i];
+				src16 = row16.data();
+			}
+#endif
 			u32 *dst = (u32 *)(data + byteStride * y);
 			u16 *dst16 = (u16 *)(data + byteStride * y);
 			u8 *dst8 = (u8 *)(data + byteStride * y);

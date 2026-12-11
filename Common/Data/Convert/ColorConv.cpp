@@ -19,6 +19,7 @@
 #include "Common/Data/Convert/ColorConv.h"
 #include "Common/Data/Convert/SmallDataConvert.h"
 #include "Common/Common.h"
+#include "Common/Swap.h"
 #include "Common/CPUDetect.h"
 #include "Common/Math/SIMDHeaders.h"
 
@@ -250,7 +251,7 @@ void ConvertRGB565ToRGBA8888(u32 *dst32, const u16 *src, u32 numPixels) {
 
 	u8 *dst = (u8 *)dst32;
 	for (u32 x = i; x < numPixels; x++) {
-		u16 col = src[x];
+		u16 col = ((const u16_le *)src)[x];  // PSP texels and palettes: little-endian
 		dst[x * 4] = Convert5To8((col) & 0x1f);
 		dst[x * 4 + 1] = Convert6To8((col >> 5) & 0x3f);
 		dst[x * 4 + 2] = Convert5To8((col >> 11) & 0x1f);
@@ -304,7 +305,7 @@ void ConvertRGBA5551ToRGBA8888(u32 *dst32, const u16 *src, u32 numPixels) {
 
 	u8 *dst = (u8 *)dst32;
 	for (u32 x = i; x < numPixels; x++) {
-		u16 col = src[x];
+		u16 col = ((const u16_le *)src)[x];  // PSP texels and palettes: little-endian
 		dst[x * 4] = Convert5To8((col) & 0x1f);
 		dst[x * 4 + 1] = Convert5To8((col >> 5) & 0x1f);
 		dst[x * 4 + 2] = Convert5To8((col >> 10) & 0x1f);
@@ -353,7 +354,7 @@ void ConvertRGBA4444ToRGBA8888(u32 *dst32, const u16 *src, u32 numPixels) {
 
 	u8 *dst = (u8 *)dst32;
 	for (u32 x = i; x < numPixels; x++) {
-		u16 col = src[x];
+		u16 col = ((const u16_le *)src)[x];  // PSP texels and palettes: little-endian
 		dst[x * 4] = Convert4To8(col & 0xf);
 		dst[x * 4 + 1] = Convert4To8((col >> 4) & 0xf);
 		dst[x * 4 + 2] = Convert4To8((col >> 8) & 0xf);
@@ -364,7 +365,7 @@ void ConvertRGBA4444ToRGBA8888(u32 *dst32, const u16 *src, u32 numPixels) {
 void ConvertBGR565ToRGBA8888(u32 *dst32, const u16 *src, u32 numPixels) {
 	u8 *dst = (u8 *)dst32;
 	for (u32 x = 0; x < numPixels; x++) {
-		u16 col = src[x];
+		u16 col = ((const u16_le *)src)[x];  // PSP texels and palettes: little-endian
 		dst[x * 4] = Convert5To8((col >> 11) & 0x1f);
 		dst[x * 4 + 1] = Convert6To8((col >> 5) & 0x3f);
 		dst[x * 4 + 2] = Convert5To8((col) & 0x1f);
@@ -375,7 +376,7 @@ void ConvertBGR565ToRGBA8888(u32 *dst32, const u16 *src, u32 numPixels) {
 void ConvertABGR1555ToRGBA8888(u32 *dst32, const u16 *src, u32 numPixels) {
 	u8 *dst = (u8 *)dst32;
 	for (u32 x = 0; x < numPixels; x++) {
-		u16 col = src[x];
+		u16 col = ((const u16_le *)src)[x];  // PSP texels and palettes: little-endian
 		dst[x * 4] = Convert5To8((col >> 11) & 0x1f);
 		dst[x * 4 + 1] = Convert5To8((col >> 6) & 0x1f);
 		dst[x * 4 + 2] = Convert5To8((col >> 1) & 0x1f);
@@ -386,7 +387,7 @@ void ConvertABGR1555ToRGBA8888(u32 *dst32, const u16 *src, u32 numPixels) {
 void ConvertABGR4444ToRGBA8888(u32 *dst32, const u16 *src, u32 numPixels) {
 	u8 *dst = (u8 *)dst32;
 	for (u32 x = 0; x < numPixels; x++) {
-		u16 col = src[x];
+		u16 col = ((const u16_le *)src)[x];  // PSP texels and palettes: little-endian
 		dst[x * 4] = Convert4To8(col >> 12);
 		dst[x * 4 + 1] = Convert4To8((col >> 8) & 0xf);
 		dst[x * 4 + 2] = Convert4To8((col >> 4) & 0xf);

@@ -106,6 +106,24 @@ inline CheckAlphaResult CheckAlpha32Rect(const u32 *pixelData, int stride, int w
 	return AlphaSumIsFull(alphaSum, fullAlphaMask) ? CHECKALPHA_FULL : CHECKALPHA_ANY;
 }
 
+// CLUT colors are little-endian (copied from PSP memory, or expanded to R, G, B, A bytes); alpha sums are tested as
+// little-endian values, so on big-endian hosts swap the AND of native reads (AND commutes with the swap).
+inline u32 AlphaSumToLE(u32 v) {
+#ifdef COMMON_BIG_ENDIAN
+	return bswap32(v);
+#else
+	return v;
+#endif
+}
+inline u16 AlphaSumToLE(u16 v) {
+#ifdef COMMON_BIG_ENDIAN
+	return bswap16(v);
+#else
+	return v;
+#endif
+}
+inline u8 AlphaSumToLE(u8 v) { return v; }
+
 template <typename IndexT, typename ClutT>
 inline void DeIndexTexture(/*WRITEONLY*/ ClutT *dest, const IndexT *indexed, int length, const ClutT *clut, u32 *outAlphaSum) {
 	// Usually, there is no special offset, mask, or shift.
@@ -135,7 +153,7 @@ inline void DeIndexTexture(/*WRITEONLY*/ ClutT *dest, const IndexT *indexed, int
 		}
 	}
 
-	*outAlphaSum &= (u32)alphaSum;
+	*outAlphaSum &= (u32)AlphaSumToLE(alphaSum);
 }
 
 template <typename IndexT, typename ClutT>
@@ -184,7 +202,7 @@ inline void DeIndexTexture4(/*WRITEONLY*/ ClutT *dest, const u8 *indexed, int le
 		}
 	}
 
-	*outAlphaSum &= (u32)alphaSum;
+	*outAlphaSum &= (u32)AlphaSumToLE(alphaSum);
 }
 
 template <typename ClutT>

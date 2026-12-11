@@ -199,7 +199,7 @@ public:
 	void ReadColor0(float color[4]) const {
 		switch (decFmt_.c0fmt) {
 		case DEC_U8_4:
-			Uint8x4ToFloat4(color, *(const u32 *)(data_ + decFmt_.c0off));
+			Uint8x4ToFloat4(color, *(const u32_le *)(data_ + decFmt_.c0off));
 			break;
 		case DEC_FLOAT_4:
 			memcpy(color, data_ + decFmt_.c0off, 16);
@@ -214,10 +214,8 @@ public:
 		switch (decFmt_.c0fmt) {
 		case DEC_U8_4:
 			{
-				const u8 *b = (const u8 *)(data_ + decFmt_.c0off);
-				u32 value;
-				memcpy(&value, b, 4);
-				return value;
+				// R, G, B, A bytes in memory -> 0xAABBGGRR
+				return *(const u32_le *)(data_ + decFmt_.c0off);
 			}
 			break;
 		case DEC_FLOAT_4:

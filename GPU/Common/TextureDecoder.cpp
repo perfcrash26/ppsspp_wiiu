@@ -479,6 +479,15 @@ protected:
 	bool anyNonFullAlpha_ = false;
 };
 
+// Decoded texels are R, G, B, A bytes in memory: store the 0xAABBGGRR values little-endian.
+static inline u32 TexelLE(u32 v) {
+#ifdef COMMON_BIG_ENDIAN
+	return bswap32(v);
+#else
+	return v;
+#endif
+}
+
 static inline u32 makecol(int r, int g, int b, int a) {
 	return (a << 24) | (b << 16) | (g << 8) | r;
 }
@@ -561,7 +570,7 @@ void DXTDecoder::WriteColorsDXT1(u32 *dst, const DXT1Block *src, int pitch, int 
 			if (col == 3) {
 				anyColor3 = true;
 			}
-			dst[x] = colors_[col];
+			dst[x] = TexelLE(colors_[col]);
 			colordata >>= 2;
 		}
 		dst += pitch;
@@ -577,7 +586,7 @@ void DXTDecoder::WriteColorsDXT3(u32 *dst, const DXT3Block *src, int pitch, int 
 		int colordata = src->color.lines[y];
 		u32 alphadata = src->alphaLines[y];
 		for (int x = 0; x < width; x++) {
-			dst[x] = colors_[colordata & 3] | (alphadata << 28);
+			dst[x] = TexelLE(colors_[colordata & 3] | (alphadata << 28));
 			colordata >>= 2;
 			alphadata >>= 4;
 		}
@@ -593,7 +602,7 @@ void DXTDecoder::WriteColorsDXT5(u32 *dst, const DXT5Block *src, int pitch, int 
 		uint32_t colordata = src->color.lines[y];
 		uint32_t alphadata = allAlpha >> (12 * y);
 		for (int x = 0; x < width; x++) {
-			dst[x] = colors_[colordata & 3] | (alpha_[alphadata & 7] << 24);
+			dst[x] = TexelLE(colors_[colordata & 3] | (alpha_[alphadata & 7] << 24));
 			colordata >>= 2;
 			alphadata >>= 3;
 		}
@@ -748,6 +757,9 @@ void CopyAndSumMask16(u16 *dst, const u16 *src, int width, u32 *outMask) {
 		mask &= color;
 		dst[i] = color;
 	}
+#ifdef COMMON_BIG_ENDIAN
+	mask = bswap16(mask);  // see CheckMask16
+#endif
 	*outMask &= (u32)mask;
 }
 
@@ -788,6 +800,9 @@ void CopyAndSumMask32(u32 *dst, const u32 *src, int width, u32 *outMask) {
 		mask &= color;
 		dst[i] = color;
 	}
+#ifdef COMMON_BIG_ENDIAN
+	mask = bswap32(mask);  // see CheckMask16
+#endif
 	*outMask &= (u32)mask;
 }
 
@@ -819,6 +834,11 @@ void CheckMask16(const u16 *src, int width, u32 *outMask) {
 	for (int i = 0; i < width; i++) {
 		mask &= src[i];
 	}
+#ifdef COMMON_BIG_ENDIAN
+	// The pixels are little-endian (PSP memory, or decoded R, G, B, A bytes) and callers test the mask as
+	// little-endian values (0xF000, 0xFF000000): AND commutes with the byte swap.
+	mask = bswap16(mask);
+#endif
 	*outMask &= (u32)mask;
 }
 
@@ -850,5 +870,8 @@ void CheckMask32(const u32 *src, int width, u32 *outMask) {
 	for (int i = 0; i < width; i++) {
 		mask &= src[i];
 	}
+#ifdef COMMON_BIG_ENDIAN
+	mask = bswap32(mask);  // see CheckMask16
+#endif
 	*outMask &= (u32)mask;
 }
