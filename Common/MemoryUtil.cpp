@@ -17,7 +17,7 @@
 
 #include "ppsspp_config.h"
 
-#if !PPSSPP_PLATFORM(SWITCH)
+#if !PPSSPP_PLATFORM(SWITCH) && !PPSSPP_PLATFORM(WIIU)  // Wii U: WiiU/MemoryUtilWiiU.cpp
 #include <cstring>
 #include <cstdlib>
 

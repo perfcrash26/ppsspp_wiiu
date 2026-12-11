@@ -11,6 +11,7 @@ target_sources(Common PRIVATE
 	WiiU/WiiUHeaps.cpp
 	WiiU/PlatformStubsWiiU.cpp
 	Common/MemArenaWiiU.cpp
+	WiiU/MemoryUtilWiiU.cpp
 )
 
 # Link-time optimisation (on for builds; a few points of God of War on the console)

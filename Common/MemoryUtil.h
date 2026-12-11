@@ -17,7 +17,7 @@
 
 #pragma once
 
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__wiiu__)  // raw compiler macros: C code includes this without ppsspp_config.h
 #ifndef __SWITCH__
 #include <sys/mman.h>
 #else

@@ -57,6 +57,7 @@ void RegisterAttachDetach(AttachDetachFunc attach, AttachDetachFunc detach) {
 #include <pthread.h>
 #include <unistd.h>
 #include <coreinit/thread.h>
+#include "WiiU/WiiUCores.h"
 #elif !PPSSPP_PLATFORM(WINDOWS)
 #include <pthread.h>
 #include <sys/types.h>
@@ -145,6 +146,7 @@ void SetCurrentThreadName(const char *threadName) {
 	SetThreadDescription(GetCurrentThread(), buffer);
 #elif PPSSPP_PLATFORM(WIIU)
 	OSSetThreadName(OSGetCurrentThread(), threadName);  // the name must outlive the thread (callers pass literals)
+	WiiU_PlaceThread(threadName);  // helper threads off the emulator core, by name (WiiU/MemoryUtilWiiU.cpp)
 #elif PPSSPP_PLATFORM(ANDROID) || PPSSPP_PLATFORM(LINUX)
 	pthread_setname_np(pthread_self(), threadName);
 #elif defined(__APPLE__)
