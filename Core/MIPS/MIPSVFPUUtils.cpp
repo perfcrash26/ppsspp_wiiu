@@ -17,6 +17,8 @@
 
 #include <cstdint>
 #include <cstring>
+#include <type_traits>
+#include "Common/Swap.h"
 
 #include "Common/BitScan.h"
 #include "Common/File/VFS/VFS.h"
@@ -988,10 +990,6 @@ static  int8_t  (*vfpu_rcp_lut)[2]=nullptr;
 
 template<typename T>
 static inline bool load_vfpu_table(T *&ptr, const char *filename, size_t expected_size) {
-#if COMMON_BIG_ENDIAN
-	// Tables are little-endian.
-#error Byteswap for VFPU tables not implemented
-#endif
 	if (ptr) return true; // Already loaded.
 	size_t size = 0u;
 	INFO_LOG(Log::CPU, "Loading '%s'...", filename);
@@ -1002,6 +1000,22 @@ static inline bool load_vfpu_table(T *&ptr, const char *filename, size_t expecte
 		ptr = nullptr;
 		return false;
 	}
+#if COMMON_BIG_ENDIAN
+	// The tables are little-endian; swap their elements in place on this big-endian host.
+	{
+		typedef typename std::remove_all_extents<T>::type Elem;
+		Elem *e = reinterpret_cast<Elem *>(ptr);
+		const size_t n = size / sizeof(Elem);
+		for (size_t i = 0; i < n; i++) {
+			if (sizeof(Elem) == 2)
+				*(uint16_t *)&e[i] = bswap16(*(uint16_t *)&e[i]);
+			else if (sizeof(Elem) == 4)
+				*(uint32_t *)&e[i] = bswap32(*(uint32_t *)&e[i]);
+			else if (sizeof(Elem) == 8)
+				*(uint64_t *)&e[i] = bswap64(*(uint64_t *)&e[i]);
+		}
+	}
+#endif
 	INFO_LOG(Log::CPU, "Successfully loaded '%s'", filename);
 	return true;
 }
