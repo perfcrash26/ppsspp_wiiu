@@ -104,6 +104,60 @@ inline double bswapd(double f) {
 	return dat2.f;
 }
 
+#if COMMON_BIG_ENDIAN
+// Big-endian hosts (Wii U): every *_le type is one of these, so it has to behave like the plain type. It converts
+// implicitly to T, so the built-in operators apply (the free operator templates of the little-endian version below
+// make mixed expressions ambiguous), and its default constructor is trivial like the plain type's, so it can sit in
+// unions. swap_pod_t has no constructors at all, for anonymous structs (GCC allows no member with a constructor
+// there): the *_le_pod types below.
+#define SWAP_WRAPPER_BODY \
+protected: \
+	T value; \
+	static T swap(T v) { return F::swap(v); } \
+public: \
+	T const swap() const { return swap(value); } \
+	template <typename S> swapped_t &operator=(const S &source) { value = swap((T)source); return *this; } \
+	operator T() const { return swap(); } \
+	template <typename S> swapped_t &operator+=(const S &v) { return *this = (T)(swap() + v); } \
+	template <typename S> swapped_t &operator-=(const S &v) { return *this = (T)(swap() - v); } \
+	template <typename S> swapped_t &operator*=(const S &v) { return *this = (T)(swap() * v); } \
+	template <typename S> swapped_t &operator/=(const S &v) { return *this = (T)(swap() / v); } \
+	template <typename S> swapped_t &operator%=(const S &v) { return *this = (T)(swap() % v); } \
+	template <typename S> swapped_t &operator&=(const S &v) { return *this = (T)(swap() & v); } \
+	template <typename S> swapped_t &operator|=(const S &v) { return *this = (T)(swap() | v); } \
+	template <typename S> swapped_t &operator^=(const S &v) { return *this = (T)(swap() ^ v); } \
+	template <typename S> swapped_t &operator<<=(const S &v) { return *this = (T)(swap() << v); } \
+	template <typename S> swapped_t &operator>>=(const S &v) { return *this = (T)(swap() >> v); } \
+	swapped_t &operator++() { return *this = (T)(swap() + 1); } \
+	swapped_t &operator--() { return *this = (T)(swap() - 1); } \
+	T operator++(int) { T old = swap(); *this = (T)(old + 1); return old; } \
+	T operator--(int) { T old = swap(); *this = (T)(old - 1); return old; }
+
+template <typename T, typename F>
+struct swap_struct_t {
+	typedef swap_struct_t<T, F> swapped_t;
+	SWAP_WRAPPER_BODY
+	swap_struct_t() = default;
+	swap_struct_t(const T &v) : value(swap(v)) {}
+};
+
+template <typename T, typename F>
+struct swap_pod_t {
+	typedef swap_pod_t<T, F> swapped_t;
+	SWAP_WRAPPER_BODY
+};
+#undef SWAP_WRAPPER_BODY
+
+// std::min/max deduce one type for both arguments
+namespace std {
+template <typename T, typename F> inline T min(const T &a, const swap_struct_t<T, F> &b) { return min(a, (T)b); }
+template <typename T, typename F> inline T min(const swap_struct_t<T, F> &a, const T &b) { return min((T)a, b); }
+template <typename T, typename F> inline T max(const T &a, const swap_struct_t<T, F> &b) { return max(a, (T)b); }
+template <typename T, typename F> inline T max(const swap_struct_t<T, F> &a, const T &b) { return max((T)a, b); }
+}
+
+#else  // !COMMON_BIG_ENDIAN
+
 template <typename T, typename F>
 struct swap_struct_t {
 	typedef swap_struct_t<T, F> swapped_t;
@@ -501,6 +555,8 @@ bool operator==(const S &p, const swap_struct_t<T, F>& v) {
 	return p == v.swap();
 }
 
+#endif  // COMMON_BIG_ENDIAN
+
 template <typename T>
 struct swap_64_t {
 	static T swap(T x) {
@@ -583,4 +639,17 @@ typedef s64 s64_be;
 
 typedef float float_be;
 typedef double double_be;
+#endif
+
+// Little-endian fields inside anonymous structs (in unions over PSP memory): no constructors on big-endian hosts.
+#if COMMON_BIG_ENDIAN
+typedef swap_pod_t<u32, swap_32_t<u32>> u32_le_pod;
+typedef swap_pod_t<s32, swap_32_t<s32>> s32_le_pod;
+typedef swap_pod_t<u16, swap_16_t<u16>> u16_le_pod;
+typedef swap_pod_t<s16, swap_16_t<s16>> s16_le_pod;
+#else
+typedef u32 u32_le_pod;
+typedef s32 s32_le_pod;
+typedef u16 u16_le_pod;
+typedef s16 s16_le_pod;
 #endif
