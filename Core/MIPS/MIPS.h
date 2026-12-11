@@ -242,6 +242,17 @@ public:
 
 	float sincostemp[2];
 
+#if PPSSPP_ARCH(PPC750)
+	// PPC JIT scratch, addressed from the context register instead of a lis/ori pair per use: [0..1] work double,
+	// [2] int bits, [4..5] the 0x4330000080000000 int->float magic double, [8..11] vector conversions,
+	// [12..13] 1.5*2^52 (round to integer), [14] 2^23f, [15] 1.0f (IR backend float -> int)
+	alignas(8) u32 jitScratch[16] = { 0, 0, 0, 0, 0x43300000, 0x80000000, 0, 0, 0, 0, 0, 0,
+		0x43380000, 0, 0x4B000000, 0x3F800000 };
+	// jitfuse: one slot per float of a batched load run (lv.s / lwc1 runs, lv.q), so each slot's reload is far
+	// behind its store
+	alignas(8) u32 jitFScratch[8] = {};
+#endif
+
 	static const u32 FCR0_VALUE = 0x00003351;
 
 #if PPSSPP_ARCH(X86) || PPSSPP_ARCH(AMD64)

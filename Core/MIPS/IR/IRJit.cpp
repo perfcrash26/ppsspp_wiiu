@@ -67,6 +67,11 @@ IRJit::IRJit(MIPSState *mipsState, bool actualJit) : frontend_(mipsState->HasDef
 	opts.unalignedLoadStore = (opts.disableFlags & (uint32_t)JitDisable::LSU_UNALIGNED) == 0;
 	opts.unalignedLoadStoreVec4 = true;
 	opts.preferVec4 = true;
+#elif PPSSPP_PLATFORM(WIIU)
+	// Misaligned lwbrx/stwbrx on Espresso is unmeasured: the native backend keeps lwl/lwr pairs.
+	opts.unalignedLoadStore = !actualJit && (opts.disableFlags & (uint32_t)JitDisable::LSU_UNALIGNED) == 0;
+	opts.unalignedLoadStoreVec4 = false;
+	opts.preferVec4 = true;
 #else
 	opts.unalignedLoadStore = (opts.disableFlags & (uint32_t)JitDisable::LSU_UNALIGNED) == 0;
 	// TODO: Could allow on x86 pretty easily...

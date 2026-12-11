@@ -51,6 +51,8 @@
 #include "../RiscV/RiscVJit.h"
 #elif PPSSPP_ARCH(LOONGARCH64)
 #include "../LoongArch64/LoongArch64Jit.h"
+#elif PPSSPP_PLATFORM(WIIU)
+#include "../PPC/IrPpcJit.h"
 #else
 #include "../fake/FakeJit.h"
 #endif
@@ -122,6 +124,8 @@ namespace MIPSComp {
 		return new MIPSComp::RiscVJit(mipsState);
 #elif PPSSPP_ARCH(LOONGARCH64)
 		return new MIPSComp::LoongArch64Jit(mipsState);
+#elif PPSSPP_PLATFORM(WIIU)
+		return new MIPSComp::PpcIRJit(mipsState);
 #else
 		return new MIPSComp::FakeJit(mipsState);
 #endif

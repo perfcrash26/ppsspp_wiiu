@@ -15,6 +15,16 @@ target_sources(Common PRIVATE
 	WiiU/MemoryUtilWiiU.cpp
 	Common/ppcEmitter.cpp
 )
+target_sources(${CoreLibName} PRIVATE
+	Core/MIPS/PPC/IrPpcAsm.cpp
+	Core/MIPS/PPC/IrPpcComp.cpp
+	Core/MIPS/PPC/IrPpcCompALU.cpp
+	Core/MIPS/PPC/IrPpcCompFPU.cpp
+	Core/MIPS/PPC/IrPpcCompVec.cpp
+	Core/MIPS/PPC/IrPpcCompLoadStore.cpp
+	Core/MIPS/PPC/IrPpcJit.cpp
+	Core/MIPS/PPC/IrPpcRegCache.cpp
+)
 if(TargetBin)
 	target_link_options(${TargetBin} PRIVATE -Wl,--wrap=ftruncate)  # WiiU/MemoryUtilWiiU.cpp
 endif()
