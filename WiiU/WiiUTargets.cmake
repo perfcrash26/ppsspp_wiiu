@@ -8,7 +8,9 @@ endfunction()
 wiiu_drop_sources(Common "Common/GPU/OpenGL/|Common/VR/|Common/MemArenaPosix|Common/MemArenaWin32|Common/MemArenaAndroid|Common/MemArenaDarwin")
 # in Common, which everything links last, so its users resolve wherever they are
 target_sources(Common PRIVATE
+	WiiU/WiiUHeaps.cpp
 	WiiU/PlatformStubsWiiU.cpp
+	Common/MemArenaWiiU.cpp
 )
 
 # Link-time optimisation (on for builds; a few points of God of War on the console)

@@ -52,6 +52,9 @@ private:
 #elif defined(__APPLE__)
 	size_t vm_size;
 	vm_address_t vm_mem;  // same type as vm_address_t
+#elif PPSSPP_PLATFORM(WIIU)
+	u8 *memblock = nullptr;  // Common/MemArenaWiiU.cpp
+	size_t memsize = 0;
 #else
 	int fd = -1;
 #endif

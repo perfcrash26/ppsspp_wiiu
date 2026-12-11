@@ -82,7 +82,11 @@ enum {
 
 	SCRATCHPAD_SIZE = 0x00004000,
 
-#ifdef MASKED_PSP_MEMORY
+#if defined(MASKED_PSP_MEMORY) && PPSSPP_PLATFORM(WIIU)
+	// The Wii U's PSP memory window is 256 MB (Common/MemArenaWiiU.cpp). Every valid PSP range and its mirrors fit in
+	// the low 28 bits, and any other address stays inside the window, whose unused pages are backed by a dummy block.
+	MEMVIEW32_MASK  = 0x0FFFFFFF,
+#elif defined(MASKED_PSP_MEMORY)
 	// This wraparound should work for PSP too.
 	MEMVIEW32_MASK  = 0x3FFFFFFF,
 #endif
