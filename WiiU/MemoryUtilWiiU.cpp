@@ -176,3 +176,13 @@ extern "C" void WiiU_PlaceThread(const char *name) {
 	}
 }
 
+// DirectoryFileHandle::Close truncates every file it wrote to its written length, which is usually its length
+// already. Skip that no-op: Cemu doesn't implement FSA set-length on host files and dies on it (every game save did).
+// Linked with -Wl,--wrap=ftruncate (WiiU/WiiUTargets.cmake).
+extern "C" int __real_ftruncate(int fd, off_t length);
+extern "C" int __wrap_ftruncate(int fd, off_t length) {
+	struct stat st;
+	if (fstat(fd, &st) == 0 && st.st_size == length)
+		return 0;
+	return __real_ftruncate(fd, length);
+}

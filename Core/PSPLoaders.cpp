@@ -331,6 +331,18 @@ static Path NormalizePath(const Path &path) {
 		buf.resize(sz);
 	}
 	return Path(buf);
+#elif PPSSPP_PLATFORM(WIIU)
+	// newlib's realpath keeps a trailing slash on device paths (fs:/vol/...), and the callers append another one;
+	// the Wii U file system rejects "//". Collapse doubled and drop trailing slashes.
+	std::string out;
+	for (char c : path.ToString()) {
+		if (c == '/' && !out.empty() && out.back() == '/')
+			continue;
+		out += c;
+	}
+	while (out.size() > 1 && out.back() == '/')
+		out.pop_back();
+	return Path(out);
 #else
 	char buf[PATH_MAX + 1];
 	if (!realpath(path.c_str(), buf))

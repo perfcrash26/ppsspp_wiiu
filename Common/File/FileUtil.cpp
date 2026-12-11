@@ -1180,6 +1180,15 @@ const Path &GetExeDirectory() {
 			program_path.resize(sz);
 		ExePath = Path(program_path);
 
+#elif PPSSPP_PLATFORM(WIIU)
+		// assets/ (and assets/flash0) are looked up below it: the app bundle's content when it carries them (launched
+		// from the .wuhb), else the data folder on the SD card, $HOME (wiiu/ppsspp), which the app sets first
+		struct stat st;
+		const char *home = getenv("HOME");
+		if (stat("fs:/vol/content/assets/ppge_atlas.zim", &st) == 0)
+			ExePath = Path("fs:/vol/content");
+		else
+			ExePath = Path(home && home[0] ? home : "fs:/vol/external01/wiiu/ppsspp");
 #elif (defined(__APPLE__) && !PPSSPP_PLATFORM(IOS)) || defined(__linux__) || defined(KERN_PROC_PATHNAME)
 		char program_path[4096]{};
 		uint32_t program_path_size = sizeof(program_path) - 1;

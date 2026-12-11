@@ -24,6 +24,10 @@
 #elif defined(_WIN32)
 #define HOST_IS_CASE_SENSITIVE 0
 
+#elif PPSSPP_PLATFORM(WIIU)
+// the SD card is FAT32 (case-insensitive); the case fixing also walks fs:/vol/... device paths badly
+#define HOST_IS_CASE_SENSITIVE 0
+
 #else  // Android, Linux, BSD (and the rest?)
 #define HOST_IS_CASE_SENSITIVE 1
 

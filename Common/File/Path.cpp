@@ -391,6 +391,14 @@ Path Path::GetRootVolume() const {
 		return Path(path_.substr(0, len));
 	}
 #endif
+#if PPSSPP_PLATFORM(WIIU)
+	// fs:/vol/<device> is the root: without this CreateFullPath created nothing (no PSP/SAVEDATA, so games'
+	// first save failed with "file not found")
+	if (path_.compare(0, 8, "fs:/vol/") == 0) {
+		size_t len = path_.find_first_of('/', 8);
+		return Path(path_.substr(0, len));
+	}
+#endif
 	return Path("/");
 }
 
@@ -407,6 +415,10 @@ bool Path::IsAbsolute() const {
 #if PPSSPP_PLATFORM(WINDOWS)
 	else if (path_.size() > 3 && path_[1] == ':')
 		return true; // Windows path with drive letter
+#endif
+#if PPSSPP_PLATFORM(WIIU)
+	else if (path_.compare(0, 4, "fs:/") == 0)
+		return true; // Cafe devoptab path (fs:/vol/external01/...)
 #endif
 	else
 		return false;
@@ -447,8 +459,8 @@ bool Path::ComputePathTo(const Path &other, std::string &path) const {
 }
 
 static bool FixFilenameCase(const std::string &path, std::string &filename) {
-#if _WIN32
-	// We don't support case-insensitive file systems on Windows.
+#if _WIN32 || PPSSPP_PLATFORM(WIIU)
+	// We don't support case-insensitive file systems on Windows (or the Wii U's FAT32 SD card).
 	return true;
 #else
 
@@ -497,7 +509,7 @@ static bool FixFilenameCase(const std::string &path, std::string &filename) {
 }
 
 bool FixPathCase(const Path &realBasePath, std::string &path, FixPathCaseBehavior behavior) {
-#if _WIN32
+#if _WIN32 || PPSSPP_PLATFORM(WIIU)
 	return true;
 #else
 

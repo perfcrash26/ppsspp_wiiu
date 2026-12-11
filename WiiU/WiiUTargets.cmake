@@ -9,10 +9,14 @@ wiiu_drop_sources(Common "Common/GPU/OpenGL/|Common/VR/|Common/MemArenaPosix|Com
 # in Common, which everything links last, so its users resolve wherever they are
 target_sources(Common PRIVATE
 	WiiU/WiiUHeaps.cpp
+	WiiU/WiiUFsGuard.cpp
 	WiiU/PlatformStubsWiiU.cpp
 	Common/MemArenaWiiU.cpp
 	WiiU/MemoryUtilWiiU.cpp
 )
+if(TargetBin)
+	target_link_options(${TargetBin} PRIVATE -Wl,--wrap=ftruncate)  # WiiU/MemoryUtilWiiU.cpp
+endif()
 
 # Link-time optimisation (on for builds; a few points of God of War on the console)
 option(WIIU_LTO "Wii U: link-time optimisation" ON)
