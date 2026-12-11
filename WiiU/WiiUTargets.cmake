@@ -15,6 +15,9 @@ target_sources(Common PRIVATE
 	Common/MemArenaWiiU.cpp
 	WiiU/MemoryUtilWiiU.cpp
 	Common/ppcEmitter.cpp
+	Common/GPU/GX2/thin3d_gx2.cpp
+	WiiU/GX2ShaderCompiler.cpp
+	WiiU/GX2Queue.cpp
 	WiiU/WiiUCopy.cpp
 	WiiU/WiiUDmaCopy.cpp
 	WiiU/WiiUDmaTrust.cpp
@@ -31,7 +34,16 @@ target_sources(${CoreLibName} PRIVATE
 	Core/MIPS/PPC/IrPpcRegCache.cpp
 	GPU/Common/VertexDecoderPPC.cpp
 	GPU/Common/VertexDecoderPPCNative.cpp
+	GPU/GX2/GPU_GX2.cpp
 	WiiU/GeWorkerWiiU.cpp
+	GPU/GX2/DrawEngineGX2.cpp
+	GPU/GX2/GpuFetchGX2.cpp
+	GPU/GX2/GpuFrameRing.cpp
+	GPU/GX2/VertexReuseGX2.cpp
+	GPU/GX2/ShaderManagerGX2.cpp
+	GPU/GX2/TextureCacheGX2.cpp
+	GPU/GX2/FramebufferManagerGX2.cpp
+	GPU/GX2/StateMappingGX2.cpp
 )
 # The older direct MIPS -> PowerPC JIT (Core/MIPS/PPC/Legacy), off by default: "JIT" is the IR JIT then
 if(WIIU_LEGACY_JIT)

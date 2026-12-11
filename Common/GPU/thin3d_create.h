@@ -33,4 +33,13 @@ DrawContext *T3DCreateD3D11Context(Microsoft::WRL::ComPtr<ID3D11Device> device, 
 
 DrawContext *T3DCreateVulkanContext(VulkanContext *context, bool useRenderThread);
 
+#if PPSSPP_PLATFORM(WIIU)
+}  // namespace Draw
+#include <gx2/context.h>
+#include <gx2/surface.h>
+namespace Draw {
+// present: shows the backbuffer (the platform's swap), called from DrawContext::Present
+DrawContext *T3DCreateGX2Context(GX2ContextState *contextState, GX2ColorBuffer *colorBuffer, GX2DepthBuffer *depthBuffer, std::function<void()> present);
+#endif
+
 }  // namespace Draw

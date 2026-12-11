@@ -129,5 +129,9 @@ private:
 	Slice<SamplerDef> samplers_;
 	ShaderWriterFlags flags_ = ShaderWriterFlags::NONE;
 	Slice<SamplerDef> samplerDefs_;
+#if PPSSPP_PLATFORM(WIIU)
+	int texBindingBase_ = 0;  // GX2: sampler binding N = texture unit N = thin3d slot N (uniform blocks are separate slots)
+#else
 	int texBindingBase_ = 1;
+#endif
 };

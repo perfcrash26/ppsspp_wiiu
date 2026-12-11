@@ -11,12 +11,12 @@
 enum VShaderBit : uint8_t {
 	VS_BIT_LMODE = 0,
 	VS_BIT_IS_THROUGH = 1,
-	// bit 2 is free.
+	VS_BIT_RAW_COL4444 = 2,  // Wii U GPU-side vertex fetch: 4444 colour fetched as its two bytes (UNORM 8_8), nibbles split in the VS
 	VS_BIT_HAS_COLOR = 3,
 	// bit 4 is free.
 	VS_BIT_VERTEX_RANGE_CULLING = 5,
 	VS_BIT_SIMPLE_STEREO = 6,
-	// 7 is free.
+	VS_BIT_RAW_UV = 7,  // Wii U GPU-side vertex fetch: UVs not prescaled by the decoder; the VS applies scale + offset
 	VS_BIT_USE_HW_TRANSFORM = 8,
 	VS_BIT_HAS_NORMAL = 9,  // conditioned on hw transform
 	VS_BIT_NORM_REVERSE = 10,

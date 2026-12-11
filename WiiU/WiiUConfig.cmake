@@ -19,6 +19,25 @@ endif()
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -include ${CMAKE_SOURCE_DIR}/WiiU/sysinclude/wiiu_net_compat.h")
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -include ${CMAKE_SOURCE_DIR}/WiiU/sysinclude/wiiu_net_compat.h")
 set(ARMIPS_USE_STD_FILESYSTEM ON CACHE BOOL "" FORCE)  # ghc::filesystem does not know the platform
+# CafeGLSL (github.com/Exzap/CafeGLSL, MIT): GLSL -> GX2 at run time for the game's shaders. WIIU_CAFEGLSL_DIR: an
+# unpacked copy of the pinned Wii U release (a local shared copy: no download). Empty: CMake downloads the pinned
+# release into the build folder and checks its SHA-256.
+set(WIIU_CAFEGLSL_DIR "" CACHE PATH "CafeGLSL Wii U release (include/, lib/); empty: fetch the pinned release")
+if(NOT WIIU_CAFEGLSL_DIR)
+	include(FetchContent)
+	FetchContent_Declare(cafeglsl
+		URL https://github.com/Exzap/CafeGLSL/releases/download/v1.0.0-rc1/cafeglsl-1.0.0-rc1-wiiu-ppc.tar.xz
+		URL_HASH SHA256=4c18928e9f0c56d041352d6b676c8bdd5b9f89a9c0f61b25fa56207a45aec0fc
+		DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+		SOURCE_SUBDIR no-cmake)  # the unpacked release only: no CMake project is added from it
+	FetchContent_MakeAvailable(cafeglsl)
+	set(WIIU_CAFEGLSL_DIR ${cafeglsl_SOURCE_DIR})
+endif()
+if(NOT EXISTS "${WIIU_CAFEGLSL_DIR}/lib/libcafeglsl.a")
+	message(FATAL_ERROR "${WIIU_CAFEGLSL_DIR} has no lib/libcafeglsl.a: the games' shaders are compiled with CafeGLSL")
+endif()
+include_directories(${WIIU_CAFEGLSL_DIR}/include)
+set(WIIU_CAFEGLSL_LIB ${WIIU_CAFEGLSL_DIR}/lib/libcafeglsl.a)
 set(OPENGL_LIBRARIES "")
 set(CMAKE_DL_LIBS "")  # no libdl
 set(USE_DISCORD OFF CACHE BOOL "" FORCE)

@@ -272,7 +272,9 @@ bool GenerateVertexShader(const VShaderID &id, char *buffer, const ShaderLanguag
 				WRITE(p, "layout (location = %d) in vec2 texcoord;\n", (int)PspAttributeLocation::TEXCOORD);
 			}
 		}
-		if (hasColor) {
+		if (hasColor && id.Bit(VS_BIT_RAW_COL4444) && useHWTransform) {
+			WRITE(p, "layout (location = %d) in vec2 color0bytes;\n", (int)PspAttributeLocation::COLOR0);
+		} else if (hasColor) {
 			WRITE(p, "layout (location = %d) in vec4 color0;\n", (int)PspAttributeLocation::COLOR0);
 			if (lmode && !useHWTransform)  // only software transform supplies color1 as vertex data
 				WRITE(p, "layout (location = %d) in vec3 color1;\n", (int)PspAttributeLocation::COLOR1);
@@ -694,6 +696,14 @@ bool GenerateVertexShader(const VShaderID &id, char *buffer, const ShaderLanguag
 
 	if (ShaderLanguageIsOpenGL(compat.shaderLanguage) || compat.shaderLanguage == GLSL_VULKAN) {
 		WRITE(p, "void main() {\n");
+		if (compat.shaderLanguage == GLSL_VULKAN && hasColor && id.Bit(VS_BIT_RAW_COL4444) && useHWTransform)
+		{
+			// bytes (R | G << 4, B | A << 4) -> nibbles / 15, as the decoder expands 4444
+			WRITE(p, "  vec2 c4b = floor(color0bytes * 255.0 + 0.5);\n");
+			WRITE(p, "  vec2 c4h = floor(c4b / 16.0);\n");
+			WRITE(p, "  vec2 c4l = c4b - c4h * 16.0;\n");
+			WRITE(p, "  vec4 color0 = vec4(c4l.x, c4h.x, c4l.y, c4h.y) / 15.0;\n");
+		}
 	} else if (compat.shaderLanguage == HLSL_D3D11) {
 		WRITE(p, "VS_OUT main(VS_IN In) {\n");
 		WRITE(p, "  VS_OUT Out;\n");
@@ -1128,6 +1138,8 @@ bool GenerateVertexShader(const VShaderID &id, char *buffer, const ShaderLanguag
 					if (hasTexcoord) {
 						if (doBezier || doSpline)
 							WRITE(p, "  %sv_texcoord = vec3(tess.tex.xy * u_uvscaleoffset.xy + u_uvscaleoffset.zw, 0.0);\n", compat.vsOutPrefix);
+						else if (id.Bit(VS_BIT_RAW_UV))  // Wii U GPU-side fetch: the uniform carries the prescale
+							WRITE(p, "  %sv_texcoord = vec3(texcoord.xy * u_uvscaleoffset.xy + u_uvscaleoffset.zw, 0.0);\n", compat.vsOutPrefix);
 						else
 							WRITE(p, "  %sv_texcoord = vec3(texcoord.xy * u_uvscaleoffset.xy, 0.0);\n", compat.vsOutPrefix);
 					} else {
@@ -1278,6 +1290,16 @@ bool GenerateVertexShader(const VShaderID &id, char *buffer, const ShaderLanguag
 
 	// We've named the output gl_Position in HLSL as well.
 	WRITE(p, "  %sgl_Position = outPos;\n", compat.vsOutPrefix);
+#if PPSSPP_PLATFORM(WIIU)
+	{
+		// z remap (fixed GoW's gray screen on the console): the console's GPU maps clip z with
+		// OpenGL's window = 0.5 + 0.5 * z (probe calibration: depth cleared to 0.6 read back as z 0.2..0.3; setting
+		// D3D clip space with GX2SetRasterizerClipControlEx has no effect), but PPSSPP's shaders and clears assume
+		// D3D's window = z. Remap z from [0, w] to [-w, w] so every draw lands at the depth the clears and tests expect.
+		// Cemu ignores depth clears, which hid the mismatch there.
+		WRITE(p, "  %sgl_Position.z = %sgl_Position.z * 2.0 - %sgl_Position.w;\n", compat.vsOutPrefix, compat.vsOutPrefix, compat.vsOutPrefix);
+	}
+#endif
 
 	if (gstate_c.Use(GPU_USE_VIRTUAL_REALITY)) {
 		// Z correction for the depth buffer

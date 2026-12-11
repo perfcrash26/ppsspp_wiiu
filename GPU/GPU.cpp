@@ -28,6 +28,9 @@
 #if PPSSPP_API(ANY_GL)
 #include "GPU/GLES/GPU_GLES.h"
 #endif
+#if PPSSPP_PLATFORM(WIIU)
+#include "GPU/GX2/GPU_GX2.h"
+#endif
 #include "GPU/Vulkan/GPU_Vulkan.h"
 #include "GPU/Software/SoftGpu.h"
 #include "GPU/GeFrontend.h"
@@ -50,6 +53,8 @@ static GPUCommon *CreateGPUCore(GPUCore gpuCore, GraphicsContext *ctx, Draw::Dra
 		// Disable GLES on ARM Windows (but leave it enabled on other ARM platforms).
 #if PPSSPP_API(ANY_GL)
 		return new GPU_GLES(ctx, draw);
+#elif PPSSPP_PLATFORM(WIIU)
+		return new GPU_GX2(ctx, draw);  // the Wii U's hardware backend takes the "OpenGL" slot
 #else
 		return nullptr;
 #endif

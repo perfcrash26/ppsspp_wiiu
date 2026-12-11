@@ -1,0 +1,25 @@
+#pragma once
+// The wut GX2 headers the GPU/GX2 code uses.
+#include <gx2/clear.h>
+#include <gx2/context.h>
+#include <gx2/display.h>
+#include <gx2/draw.h>
+#include <gx2/enum.h>
+#include <gx2/event.h>
+#include <gx2/mem.h>
+#include <gx2/registers.h>
+#include <gx2/sampler.h>
+#include <gx2/shaders.h>
+#include <gx2/state.h>
+#include <gx2/surface.h>
+#include <gx2/swap.h>
+#include <gx2/texture.h>
+#include <gx2/utils.h>
+#include <gx2r/buffer.h>
+#include <gx2r/draw.h>
+#include <gx2r/resource.h>
+#include <gx2r/surface.h>
+#include <coreinit/memory.h>
+#include <coreinit/debug.h>
+#include "WiiU/WiiUHeaps.h"
+#include "WiiU/gx2/gx2_compat.h"

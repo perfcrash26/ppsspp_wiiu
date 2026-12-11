@@ -2608,7 +2608,12 @@ list(APPEND CoreExtraLibs armips)
 #	target_link_libraries(native X11-xcb X11)
 #endif()
 
-set(GlslangLibs glslang OGLCompiler OSDependent SPIRV spirv-cross-glsl)
+if(WIIU)
+	# game shaders compile with CafeGLSL; glslang stays for post-processing shader translation
+	set(GlslangLibs glslang OGLCompiler OSDependent SPIRV spirv-cross-glsl ${WIIU_CAFEGLSL_LIB})
+else()
+	set(GlslangLibs glslang OGLCompiler OSDependent SPIRV spirv-cross-glsl)
+endif()
 
 if (ENABLE_SPVREMAPPER)
 	list(APPEND GlslangLibs SPVRemapper)

@@ -369,6 +369,8 @@ void ShaderWriter::EndVSMain(Slice<VaryingDef> varyings) {
 		break;
 	case GLSL_VULKAN:
 	default:  // OpenGL
+		if (strlen(lang_.viewportYSign))  // only set for GX2 (thin3d_gx2.cpp)
+			F("  gl_Position.y *= %s1.0;\n", lang_.viewportYSign);
 		break;
 	}
 	C("}\n");

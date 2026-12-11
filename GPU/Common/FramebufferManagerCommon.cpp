@@ -41,6 +41,23 @@
 #include "GPU/GPUState.h"
 #include "GPU/GeMemHooks.h"
 
+// The Wii U's GX2 backend takes the OpenGL backend slot but has D3D11's conventions: top-left texture origin, no
+// back buffer flip.
+static bool BackendFlipsLikeOpenGL() {
+#if PPSSPP_PLATFORM(WIIU)
+	return false;
+#else
+	return GetGPUBackend() == GPUBackend::OPENGL;
+#endif
+}
+
+static bool BackendFlipsLikeD3D11() {
+#if PPSSPP_PLATFORM(WIIU)
+	return true;
+#else
+	return GetGPUBackend() == GPUBackend::DIRECT3D11;
+#endif
+}
 
 static size_t FormatFramebufferName(const VirtualFramebuffer *vfb, char *tag, size_t len) {
 	return snprintf(tag, len, "FB_%08x_%08x_%dx%d_%s", vfb->fb_address, vfb->z_address, vfb->bufferWidth, vfb->bufferHeight, GeBufferFormatToString(vfb->fb_format));
@@ -1565,7 +1582,7 @@ bool FramebufferManagerCommon::DrawFramebufferToOutput(const DisplayLayoutConfig
 		flags |= OutputFlags::BACKBUFFER_FLIPPED;
 	}
 	// CopyToOutput reverses these, probably to match "up".
-	if (GetGPUBackend() == GPUBackend::DIRECT3D11) {
+	if (BackendFlipsLikeD3D11()) {
 		flags |= OutputFlags::POSITION_FLIPPED;
 	}
 
@@ -1740,7 +1757,7 @@ void FramebufferManagerCommon::PrepareCopyDisplayToOutput(const DisplayLayoutCon
 			flags |= OutputFlags::BACKBUFFER_FLIPPED;
 		}
 		// DrawActiveTexture reverses these, probably to match "up".
-		if (GetGPUBackend() == GPUBackend::DIRECT3D11) {
+		if (BackendFlipsLikeD3D11()) {
 			flags |= OutputFlags::POSITION_FLIPPED;
 		}
 
@@ -3096,7 +3113,7 @@ bool FramebufferManagerCommon::GetFramebuffer(u32 fb_address, int fb_stride, GEB
 	}
 
 	// TODO: Maybe should handle flipY inside CopyFramebufferToMemorySync somehow?
-	bool flipY = (GetGPUBackend() == GPUBackend::OPENGL && !useBufferedRendering_) ? true : false;
+	bool flipY = (BackendFlipsLikeOpenGL() && !useBufferedRendering_) ? true : false;
 	buffer.Allocate(w, h, GE_FORMAT_8888, flipY);
 	bool retval = draw_->CopyFramebufferToMemory(bound, Draw::Aspect::COLOR_BIT, 0, 0, w, h, Draw::DataFormat::R8G8B8A8_UNORM, buffer.GetData(), w, Draw::ReadbackMode::BLOCK, "GetFramebuffer");
 
@@ -3133,7 +3150,7 @@ bool FramebufferManagerCommon::GetDepthbuffer(u32 fb_address, int fb_stride, u32
 		h = std::min(h, PSP_CoreParameter().pixelHeight);
 	}
 
-	bool flipY = (GetGPUBackend() == GPUBackend::OPENGL && !useBufferedRendering_) ? true : false;
+	bool flipY = (BackendFlipsLikeOpenGL() && !useBufferedRendering_) ? true : false;
 
 	// Old code
 	if (gstate_c.Use(GPU_SCALE_DEPTH_FROM_24BIT_TO_16BIT)) {
@@ -3180,7 +3197,7 @@ bool FramebufferManagerCommon::GetStencilbuffer(u32 fb_address, int fb_stride, G
 		h = std::min(h, PSP_CoreParameter().pixelHeight);
 	}
 
-	bool flipY = (GetGPUBackend() == GPUBackend::OPENGL && !useBufferedRendering_) ? true : false;
+	bool flipY = (BackendFlipsLikeOpenGL() && !useBufferedRendering_) ? true : false;
 	// No need to free on failure, the caller/destructor will do that.  Usually this is a reused buffer, anyway.
 	buffer.Allocate(w, h, GPU_DBG_FORMAT_8BIT, flipY);
 	bool retval = draw_->CopyFramebufferToMemory(vfb->fbo, Draw::Aspect::STENCIL_BIT, 0, 0, w,h, Draw::DataFormat::S8, buffer.GetData(), w, Draw::ReadbackMode::BLOCK, "GetStencilbuffer");
@@ -3201,7 +3218,7 @@ bool GetOutputFramebuffer(Draw::DrawContext *draw, GPUDebugBuffer &buffer) {
 	if (fmt != Draw::DataFormat::B8G8R8A8_UNORM)
 		fmt = Draw::DataFormat::R8G8B8A8_UNORM;
 
-	bool flipped = g_Config.iGPUBackend == (int)GPUBackend::OPENGL;
+	bool flipped = BackendFlipsLikeOpenGL();
 
 	buffer.Allocate(w, h, fmt == Draw::DataFormat::R8G8B8A8_UNORM ? GPU_DBG_FORMAT_8888 : GPU_DBG_FORMAT_8888_BGRA, flipped);
 	buffer.SetIsBackbuffer(true);
