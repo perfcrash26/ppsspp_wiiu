@@ -205,6 +205,17 @@ bool SDLHeadlessHost::InitGraphics(std::string *error_message, GraphicsContext *
 }
 
 void SDLHeadlessHost::ShutdownGraphics() {
+	// The render thread blocks in ThreadFrame(true) until a frame is queued, and nothing asked it to stop: tests ran
+	// but the process hung here (every gpu test under Xvfb). Ask it to stop, then queue an empty frame to wake it.
+	if (threadState_ == RenderThreadState::STARTED) {
+		threadState_ = RenderThreadState::STOP_REQUESTED;
+		Draw::DrawContext *draw = gfx_->GetDrawContext();
+		if (draw) {
+			draw->BeginFrame(Draw::DebugFlags::NONE);
+			draw->EndFrame();
+			draw->Present(Draw::PresentMode::FIFO);
+		}
+	}
 	while (threadState_ != RenderThreadState::STOPPED && threadState_ != RenderThreadState::START_FAILED)
 		sleep_ms(1, "sdl-stop-poll");
 

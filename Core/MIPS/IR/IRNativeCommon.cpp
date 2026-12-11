@@ -515,6 +515,10 @@ void IRNativeJit::FinalizeNativeBlock(IRBlockCache *irblockCache, int block_num)
 	backend_->FinalizeBlock(irblockCache, block_num, jo);
 }
 
+void IRNativeJit::InvalidateNativeBlock(IRBlockCache *irBlockCache, int block_num) {
+	backend_->InvalidateBlock(irBlockCache, block_num);
+}
+
 void IRNativeJit::RunLoopUntil(u64 globalticks) {
 	if constexpr (enableDebugStats || enableDebugProfiler) {
 		LogDebugStats();

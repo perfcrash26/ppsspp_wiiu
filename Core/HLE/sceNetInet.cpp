@@ -1001,7 +1001,7 @@ static int sceNetInetSendmsg(int socket, u32 msghdrPtr, int flags) {
 	if (pspMsghdr->msg_name != 0) {
 		SceNetInetSockaddr* pspSaddr = (SceNetInetSockaddr*)Memory::GetPointer(pspMsghdr->msg_name);
 		saddr.addr.sa_family = pspSaddr->sa_family;
-		size_t datalen = std::min(pspMsghdr->msg_namelen - (sizeof(pspSaddr->sa_len) + sizeof(pspSaddr->sa_family)), sizeof(saddr.addr.sa_data));
+		size_t datalen = std::min(pspMsghdr->msg_namelen - (sizeof(pspSaddr->sa_len) + sizeof(pspSaddr->sa_family)), sizeof(pspSaddr->sa_data));  // 14 (some hosts declare sockaddr::sa_data unsized)
 		memcpy(saddr.addr.sa_data, pspSaddr->sa_data, datalen);
 		DEBUG_LOG(Log::sceNet, "SendMsg: Address = %s, Port = %d", ip2str(saddr.in.sin_addr).c_str(), ntohs(saddr.in.sin_port));
 #if defined(_WIN32)

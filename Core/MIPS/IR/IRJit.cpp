@@ -107,6 +107,9 @@ void IRJit::InvalidateCacheAt(u32 em_address, int length) {
 		// If we're a native JIT (IR->JIT, not just IR interpreter), we write native offsets into the blocks.
 		int cookie = compileToNative_ ? block->GetNativeOffset() : block->GetIRArenaOffset();
 		blocks_.RemoveBlockFromPageLookup(block_num);
+		// Native code may link straight into this block: point its entry back at the dispatcher.
+		if (compileToNative_)
+			InvalidateNativeBlock(&blocks_, block_num);
 		block->Destroy(cookie);
 	}
 }
@@ -412,7 +415,22 @@ int IRBlockCache::FindByCookie(int cookie) {
 		return GetBlockNumFromIRArenaOffset(cookie);
 	}
 
-	// TODO: This could also use a binary search.
+	// Native offsets grow with the block number between cache clears (code is only appended), so a binary search
+	// finds it first; the linear scan below stays as the fallback, so the answer is the same either way. (The frontend
+	// looks up every emuhack it meets while compiling: on a slow host a linear scan over ~27k blocks shows up.)
+	{
+		int lo = 0, hi = GetNumBlocks() - 1;
+		while (lo <= hi) {
+			const int mid = lo + (hi - lo) / 2;
+			const int offset = blocks_[mid].GetNativeOffset();
+			if (offset == cookie)
+				return mid;
+			if (offset < cookie)
+				lo = mid + 1;
+			else
+				hi = mid - 1;
+		}
+	}
 	for (int i = 0; i < GetNumBlocks(); ++i) {
 		int offset = blocks_[i].GetNativeOffset();
 		if (offset == cookie)
