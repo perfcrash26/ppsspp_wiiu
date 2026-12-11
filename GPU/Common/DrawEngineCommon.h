@@ -291,6 +291,7 @@ protected:
 	// Cached vertex decoders
 	DenseHashMap<u32, VertexDecoder *> decoderMap_;
 	VertexDecoderJitCache *decJitCache_ = nullptr;
+	bool vjitOff_ = false;  // the vertex decoder JIT setting off: new decoders use the C steps (app code, runs on any core)
 	VertexDecoderOptions decOptions_{};
 
 	TransformedVertex *transformed_ = nullptr;

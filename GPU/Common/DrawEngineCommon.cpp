@@ -98,6 +98,7 @@ std::string DrawEngineCommon::DebugGetVertexLoaderString(std::string_view id, De
 void DrawEngineCommon::NotifyConfigChanged() {
 	if (decJitCache_)
 		decJitCache_->Clear();
+	vjitOff_ = !g_Config.bVertexDecoderJit;
 	lastVType_ = -1;
 	dec_ = nullptr;
 	decoderMap_.Iterate([&](const uint32_t vtype, VertexDecoder *decoder) {

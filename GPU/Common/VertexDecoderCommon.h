@@ -40,6 +40,8 @@
 #include "Common/RiscVEmitter.h"
 #elif PPSSPP_ARCH(LOONGARCH64)
 #include "Common/LoongArch64Emitter.h"
+#elif PPSSPP_ARCH(PPC750)
+#include "Common/ppcEmitter.h"
 #else
 #include "Common/FakeEmitter.h"
 #endif
@@ -368,6 +370,10 @@ public:
 	// the end of the buffer, so make sure you have some extra space there (that you can safely overwrite after Decode).
 	// In VulkanPushBuffer / GLPushBuffer, use the slack parameter. Why not 256, that should cover every case.
 	void DecodeVerts(u8 *decoded, const u8 *startPtr, const UVScale *uvScaleOffset, int count) const;
+#if PPSSPP_ARCH(PPC750)
+	// Off the JIT core (the threaded GE on core 0): the native decoder or the C steps (true: decoded). VertexDecoderPPC.cpp
+	bool DecodeVertsOffJitCore(u8 *decoded, const u8 *startPtr, const UVScale *uvScaleOffset, int count) const;
+#endif
 
 	int VertexSize() const { return size; }  // PSP format size
 
@@ -470,6 +476,7 @@ public:
 	mutable const UVScale *prescaleUV_ = nullptr;
 	JittedVertexDecoder jitted_ = 0;
 	int32_t jittedSize_ = 0;
+	bool nativeOk_ = false;  // Wii U: VertexDecoderJitCache::NativeDecode handles this format
 
 	// "Immutable" state, set at startup
 
@@ -535,6 +542,8 @@ const char *GetStepFunctionName(StepFunction func);
 #define VERTEXDECODER_JIT_BACKEND RiscVGen::RiscVCodeBlock
 #elif PPSSPP_ARCH(LOONGARCH64)
 #define VERTEXDECODER_JIT_BACKEND LoongArch64Gen::LoongArch64CodeBlock
+#elif PPSSPP_ARCH(PPC750)
+#define VERTEXDECODER_JIT_BACKEND PpcGen::PPCXCodeBlock
 #endif
 
 
@@ -546,6 +555,12 @@ public:
 	// Returns a pointer to the code to run.
 	JittedVertexDecoder Compile(const VertexDecoder &dec, int32_t *jittedSize);
 	void Clear();
+#if PPSSPP_ARCH(PPC750)
+	// Wii U: the native decoder (VertexDecoderPPCNative.cpp: app code, runs on any core; JIT code runs only on core 1).
+	// Same instructions (psq_l/GQR dequantize, ps_madd prescale), so the output is bit-exact with the JIT's.
+	static bool NativeSupports(const VertexDecoder &dec);
+	static void NativeDecode(const VertexDecoder &dec, const u8 *src, u8 *dst, int count, const UVScale *uv);
+#endif
 
 	void Jit_WeightsU8();
 	void Jit_WeightsU16();

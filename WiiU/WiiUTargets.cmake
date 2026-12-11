@@ -24,6 +24,8 @@ target_sources(${CoreLibName} PRIVATE
 	Core/MIPS/PPC/IrPpcCompLoadStore.cpp
 	Core/MIPS/PPC/IrPpcJit.cpp
 	Core/MIPS/PPC/IrPpcRegCache.cpp
+	GPU/Common/VertexDecoderPPC.cpp
+	GPU/Common/VertexDecoderPPCNative.cpp
 )
 # The older direct MIPS -> PowerPC JIT (Core/MIPS/PPC/Legacy), off by default: "JIT" is the IR JIT then
 if(WIIU_LEGACY_JIT)

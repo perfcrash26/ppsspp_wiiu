@@ -1467,6 +1467,9 @@ void VertexDecoder::SetVertexType(u32 fmt, const VertexDecoderOptions &options, 
 	}
 #endif
 
+#if PPSSPP_ARCH(PPC750)
+	nativeOk_ = VertexDecoderJitCache::NativeSupports(*this);
+#endif
 	// Attempt to JIT as well. But only do that if the main CPU JIT is enabled, in order to aid
 	// debugging attempts - if the main JIT doesn't work, this one won't do any better, probably.
 	if (jitCache) {
@@ -1493,6 +1496,10 @@ void VertexDecoder::DecodeVerts(u8 *decodedptr, const u8 *startPtr, const UVScal
 		return;
 	}
 
+#if PPSSPP_ARCH(PPC750)
+	if (DecodeVertsOffJitCore(decodedptr, startPtr, uvScaleOffset, count))  // VertexDecoderPPC.cpp
+		return;
+#endif
 	if (jitted_ && !validateJit) {
 		// We've compiled the steps into optimized machine code, so just jump!
 		jitted_(startPtr, decodedptr, count, uvScaleOffset);
