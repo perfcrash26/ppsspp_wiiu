@@ -3,7 +3,34 @@
 #include <zstd.h>
 
 #include "Common/Log.h"
+#include "Common/Swap.h"
 #include "Common/Render/TextureAtlas.h"
+
+// The .meta files are little-endian. On a big-endian host, swap the 32-bit words (ints and floats) and 16-bit
+// fields of each struct after reading it.
+#if COMMON_BIG_ENDIAN
+static void SwapWords32(void *p, size_t bytes) {
+	uint32_t *w = (uint32_t *)p;
+	for (size_t i = 0; i < bytes / 4; i++)
+		w[i] = bswap32(w[i]);
+}
+static void FixEndian(AtlasHeader *h, size_t n) { SwapWords32(h, sizeof(*h) * n); }
+static void FixEndian(AtlasCharRange *r, size_t n) { SwapWords32(r, sizeof(*r) * n); }
+static void FixEndian(AtlasFontHeader *h, size_t n) { for (size_t i = 0; i < n; i++) SwapWords32(&h[i], offsetof(AtlasFontHeader, name)); }
+static void FixEndian(AtlasImage *img, size_t n) { for (size_t i = 0; i < n; i++) SwapWords32(&img[i], offsetof(AtlasImage, name)); }
+static void FixEndian(AtlasChar *c, size_t n) {
+	for (size_t i = 0; i < n; i++) {
+		SwapWords32(&c[i], offsetof(AtlasChar, pw));
+		c[i].pw = bswap16(c[i].pw);
+		c[i].ph = bswap16(c[i].ph);
+	}
+}
+static uint32_t FromLE32(uint32_t v) { return bswap32(v); }
+#else
+template <class T>
+static void FixEndian(T *, size_t) {}
+static uint32_t FromLE32(uint32_t v) { return v; }
+#endif
 
 class ByteReader {
 public:
@@ -15,6 +42,7 @@ public:
 		T x;
 		memcpy(&x, data_ + offset_, sizeof(T));
 		offset_ += sizeof(T);
+		FixEndian(&x, 1);
 		return x;
 	}
 
@@ -36,12 +64,14 @@ public:
 			_dbg_assert_(offset_ + sizeof(uint32_t) <= size_);
 			uint32_t compressed_size = 0;
 			memcpy(&compressed_size, data_ + offset_, sizeof(uint32_t));
+			compressed_size = FromLE32(compressed_size);
 			offset_ += sizeof(uint32_t);
 
 			_dbg_assert_(offset_ + compressed_size <= size_);
 			ZSTD_decompress(t, sizeof(T) * count, data_ + offset_, compressed_size);
 			offset_ += compressed_size;
 		}
+		FixEndian(t, count);
 		return t;
 	}
 

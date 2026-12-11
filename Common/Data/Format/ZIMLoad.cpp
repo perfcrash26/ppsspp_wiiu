@@ -6,6 +6,7 @@
 #include "zlib.h"
 
 #include "Common/Log.h"
+#include "Common/Swap.h"
 #include "Common/Data/Format/ZIMLoad.h"
 #include "Common/Math/math_util.h"
 #include "Common/File/VFS/VFS.h"
@@ -57,6 +58,12 @@ int LoadZIMPtr(const uint8_t *zim, size_t datasize, int *width, int *height, int
 	memcpy(width, zim + 4, 4);
 	memcpy(height, zim + 8, 4);
 	memcpy(flags, zim + 12, 4);
+#if COMMON_BIG_ENDIAN
+	// the header is little-endian (the pixel data is left as is: 16-bit uploads expect little-endian texels)
+	*width = (int)bswap32((u32)*width);
+	*height = (int)bswap32((u32)*height);
+	*flags = (int)bswap32((u32)*flags);
+#endif
 
 	int num_levels = 1;
 	int image_data_size[ZIM_MAX_MIP_LEVELS]{};

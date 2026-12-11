@@ -756,6 +756,11 @@ void ConvertRGBA8888ToPremulAlpha(u32 *dst, const u32 *src, u32 numPixels) {
 
 	// Scalar fallback for remaining pixels (or if above SIMD not present)
 	for (; i < numPixels; ++i) {
+#if COMMON_BIG_ENDIAN
+		// the pixels are R,G,B,A bytes in memory: premul_pixel_scalar wants them as a little-endian word
+		dst[i] = bswap32(premul_pixel_scalar(bswap32(src[i])));
+#else
 		dst[i] = premul_pixel_scalar(src[i]);
+#endif
 	}
 }
