@@ -105,4 +105,4 @@ def update(file_name):
 	f.close()
 
 update("README.md")
-update("history.md")
+update("WiiU/history.md")

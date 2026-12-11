@@ -151,3 +151,8 @@ RAPrefs_PPSSPP.cfg
 cmake-build-*/
 
 /.vscode/
+
+# Wii U build (WiiU/build-wiiu.sh)
+/build-wiiu/
+/WiiU/build/
+/WiiU/dist/
