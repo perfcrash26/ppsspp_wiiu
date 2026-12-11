@@ -251,6 +251,11 @@ public:
 	// jitfuse: one slot per float of a batched load run (lv.s / lwc1 runs, lv.q), so each slot's reload is far
 	// behind its store
 	alignas(8) u32 jitFScratch[8] = {};
+#if defined(WIIU_LEGACY_JIT)
+	// float constants for the older direct PPC JIT (MOVI2F: one CTXREG-relative lfs), one slot per value, never freed
+	u32 jitConst[512] = {};
+	int jitConstUsed = 0;
+#endif
 #endif
 
 	static const u32 FCR0_VALUE = 0x00003351;

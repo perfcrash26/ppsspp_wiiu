@@ -25,6 +25,21 @@ target_sources(${CoreLibName} PRIVATE
 	Core/MIPS/PPC/IrPpcJit.cpp
 	Core/MIPS/PPC/IrPpcRegCache.cpp
 )
+# The older direct MIPS -> PowerPC JIT (Core/MIPS/PPC/Legacy), off by default: "JIT" is the IR JIT then
+if(WIIU_LEGACY_JIT)
+	target_sources(${CoreLibName} PRIVATE
+		Core/MIPS/PPC/Legacy/PpcAsm.cpp
+		Core/MIPS/PPC/Legacy/PpcCompAlu.cpp
+		Core/MIPS/PPC/Legacy/PpcCompBranch.cpp
+		Core/MIPS/PPC/Legacy/PpcCompFpu.cpp
+		Core/MIPS/PPC/Legacy/PpcCompLoadStore.cpp
+		Core/MIPS/PPC/Legacy/PpcCompReplace.cpp
+		Core/MIPS/PPC/Legacy/PpcCompVFPU.cpp
+		Core/MIPS/PPC/Legacy/PpcJit.cpp
+		Core/MIPS/PPC/Legacy/PpcRegCache.cpp
+		Core/MIPS/PPC/Legacy/PpcRegCacheFPU.cpp
+	)
+endif()
 if(TargetBin)
 	target_link_options(${TargetBin} PRIVATE -Wl,--wrap=ftruncate)  # WiiU/MemoryUtilWiiU.cpp
 endif()

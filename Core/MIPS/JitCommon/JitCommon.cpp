@@ -52,6 +52,9 @@
 #elif PPSSPP_ARCH(LOONGARCH64)
 #include "../LoongArch64/LoongArch64Jit.h"
 #elif PPSSPP_PLATFORM(WIIU)
+#if defined(WIIU_LEGACY_JIT)
+#include "../PPC/Legacy/PpcJit.h"
+#endif
 #include "../PPC/IrPpcJit.h"
 #else
 #include "../fake/FakeJit.h"
@@ -125,6 +128,10 @@ namespace MIPSComp {
 #elif PPSSPP_ARCH(LOONGARCH64)
 		return new MIPSComp::LoongArch64Jit(mipsState);
 #elif PPSSPP_PLATFORM(WIIU)
+#if defined(WIIU_LEGACY_JIT)
+		if (!useIR)
+			return new MIPSComp::Jit(mipsState);  // the older direct PowerPC JIT (Core/MIPS/PPC/Legacy)
+#endif
 		return new MIPSComp::PpcIRJit(mipsState);
 #else
 		return new MIPSComp::FakeJit(mipsState);
