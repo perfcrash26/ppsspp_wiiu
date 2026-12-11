@@ -441,7 +441,7 @@ void UtilityDialogInitialize(UtilityDialogType type, int delayUs, int priority) 
 	};
 
 	CleanupDialogThreads(true);
-	accessThread = new HLEHelperThread("ScePafJob", insts, (uint32_t)ARRAY_SIZE(insts), priority, 0x200);
+	accessThread = new HLEHelperThread("ScePafJob", (const u32 *)insts, (uint32_t)ARRAY_SIZE(insts), priority, 0x200);  // PSP-order words, copied byte for byte
 	accessThread->Start(partDelay, 0);
 	accessThreadFinished = false;
 	accessThreadState = "initializing";
@@ -470,7 +470,7 @@ void UtilityDialogShutdown(UtilityDialogType type, int delayUs, int priority) {
 	CleanupDialogThreads(true);
 	bool prevInterrupts = __InterruptsEnabled();
 	__DisableInterrupts();
-	accessThread = new HLEHelperThread("ScePafJob", insts, (uint32_t)ARRAY_SIZE(insts), priority, 0x200);
+	accessThread = new HLEHelperThread("ScePafJob", (const u32 *)insts, (uint32_t)ARRAY_SIZE(insts), priority, 0x200);  // PSP-order words, copied byte for byte
 	accessThread->Start(partDelay, 0);
 	accessThreadFinished = false;
 	accessThreadState = "shutting down";

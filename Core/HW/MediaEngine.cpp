@@ -48,6 +48,7 @@ extern "C" {
 #ifdef USE_FFMPEG
 
 #include "Core/FFMPEGCompat.h"
+#include "Core/Util/AudioFormat.h"
 
 static AVPixelFormat getSwsFormat(int pspFormat)
 {
@@ -1093,6 +1094,7 @@ int MediaEngine::getAudioSamples(u32 bufferPtr) {
 		if (!m_audioContext->Decode(audioFrame, frameSize, &inbytesConsumed, 2, buffer, &outSamples)) {
 			ERROR_LOG(Log::ME, "Audio (%s) decode failed during video playback", GetCodecName(m_audioType));
 		}
+		S16NativeToLE(buffer, (size_t)outSamples * 2);  // PSP memory
 		int outBytes = outSamples * sizeof(int16_t) * 2;
 
 		NotifyMemInfo(MemBlockFlags::WRITE, bufferPtr, outBytes, "VideoDecodeAudio");

@@ -18,6 +18,8 @@
 #pragma once
 
 #include <map>
+#include "Common/CommonTypes.h"
+#include "Common/Swap.h"
 
 class PointerWrap;
 
@@ -30,17 +32,18 @@ enum PSPAudioType {
 	PSP_CODEC_WMA = 0x00001005,
 };
 
+// Lives in PSP memory: little-endian fields (_pod inside the anonymous unions/structs).
 struct SceAudiocodecCodec {
-	s32 unk_init;
-	s32 unk4;
-	s32 err; // 8
-	s32 edramAddr; // c  // presumably in ME memory?
-	s32 neededMem; // 10  // 0x102400 for Atrac3+
-	s32 inited;  // 14
-	u32 inBuf; // 18  // Before decoding, set this to the start of the raw frame.
-	s32 srcBytesRead; // 1c
-	u32 outBuf; // 20  // This is where the decoded data is written.
-	s32 dstSamplesWritten; // 24
+	s32_le unk_init;
+	s32_le unk4;
+	s32_le err; // 8
+	s32_le edramAddr; // c  // presumably in ME memory?
+	s32_le neededMem; // 10  // 0x102400 for Atrac3+
+	s32_le inited;  // 14
+	u32_le inBuf; // 18  // Before decoding, set this to the start of the raw frame.
+	s32_le srcBytesRead; // 1c
+	u32_le outBuf; // 20  // This is where the decoded data is written.
+	s32_le dstSamplesWritten; // 24
 	// Probably, from here on out is a union with different fields for different codecs.
 	union {  // offset 40 / 0x28
 		struct {
@@ -49,7 +52,7 @@ struct SceAudiocodecCodec {
 			s8 unk42;
 			s8 unk43;
 		};
-		u32 formatOutSamples;
+		u32_le_pod formatOutSamples;
 	};
 	union {  // offset 44 / 0x2C
 		struct {
@@ -59,26 +62,26 @@ struct SceAudiocodecCodec {
 			s8 unk47;
 		};
 		struct {
-			s16 unk44_16;
-			s16 unk46_16;
+			s16_le_pod unk44_16;
+			s16_le_pod unk46_16;
 		};
-		u32 unk44_32;
+		u32_le_pod unk44_32;
 	};
-	s32 unk48;  // 30 Atrac3 (non-+) related. Zero with Atrac3+.
-	s32 unk52;  // 34
-	s32 mp3_9999;  // 38  // unk56
-	s32 mp3_3;  // unk60 gets the value 3
-	s32 unk64;  // Atrac3+ size related
-	s32 mp3_9;
-	s32 mp3_0;
-	s32 unk76;
-	s32 unk80;
-	s32 mp3_1_first;
-	s32 unk88;
-	s32 unk92;
-	s32 mp3_1;
-	s32 unk100;
-	u32 allocMem; // 104
+	s32_le unk48;  // 30 Atrac3 (non-+) related. Zero with Atrac3+.
+	s32_le unk52;  // 34
+	s32_le mp3_9999;  // 38  // unk56
+	s32_le mp3_3;  // unk60 gets the value 3
+	s32_le unk64;  // Atrac3+ size related
+	s32_le mp3_9;
+	s32_le mp3_0;
+	s32_le unk76;
+	s32_le unk80;
+	s32_le mp3_1_first;
+	s32_le unk88;
+	s32_le unk92;
+	s32_le mp3_1;
+	s32_le unk100;
+	u32_le allocMem; // 104
 	// make sure the size is 128
 	u8 unk[20];
 };

@@ -552,7 +552,11 @@ static u32 sceAtracGetSecondBufferInfo(int atracID, u32 fileOffsetAddr, u32 desi
 		return hleReportError(Log::Atrac, SCE_KERNEL_ERROR_ILLEGAL_ADDR, "invalid addresses");
 	}
 
-	int result = atrac->GetSecondBufferInfo(fileOffset, desiredSize);
+	// host-order temporaries: the outputs are little-endian words in PSP memory
+	u32 fileOffsetHost = *fileOffset, desiredSizeHost = *desiredSize;
+	int result = atrac->GetSecondBufferInfo(&fileOffsetHost, &desiredSizeHost);
+	*fileOffset = fileOffsetHost;
+	*desiredSize = desiredSizeHost;
 	switch (result) {
 	case (int)SCE_ERROR_ATRAC_SECOND_BUFFER_NOT_NEEDED:
 		return hleLogDebug(Log::Atrac, result);

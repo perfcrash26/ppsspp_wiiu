@@ -318,7 +318,7 @@ public:
 	// Applies reverb to send buffer, according to waveformEffect.
 	void ApplyWaveformEffect();
 	void SetWaveformEffectType(int type);
-	void WriteMixedOutput(s16 *outp, const s16 *inp, int leftVol, int rightVol);
+	void WriteMixedOutput(s16_le *outp, const s16_le *inp, int leftVol, int rightVol);  // PSP memory
 
 	void GetDebugText(char *text, size_t bufsize);
 

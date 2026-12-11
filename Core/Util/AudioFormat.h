@@ -20,6 +20,7 @@
 #include "ppsspp_config.h"
 #include "Common/Common.h"
 #include "Common/CommonTypes.h"
+#include "Common/Swap.h"
 
 #define IS_LITTLE_ENDIAN (*(const u16 *)"\0\xff" >= 0x100)
 
@@ -33,6 +34,17 @@ static inline u8 clamp_u8(int i) {
 		return 0;
 #endif
 	return i;
+}
+
+// Decoders write native s16; PSP memory holds little-endian samples. Called on decoder output that lands in PSP
+// memory (the SAS paths decode into the host mixer's buffer and stay native).
+static inline void S16NativeToLE(int16_t *p, size_t count) {
+#if COMMON_BIG_ENDIAN
+	if (!p)
+		return;
+	for (size_t i = 0; i < count; i++)
+		p[i] = (int16_t)(((uint16_t)p[i] >> 8) | ((uint16_t)p[i] << 8));
+#endif
 }
 
 static inline s16 clamp_s16(int i) {
@@ -66,4 +78,8 @@ static inline s16 ApplySampleVolume20Bit(s16 sample, int vol20) {
 }
 
 void AdjustVolumeBlock(s16 *out, s16 *in, size_t size, int leftVol, int rightVol);
+#if COMMON_BIG_ENDIAN
+// input straight from (little-endian) PSP memory
+void AdjustVolumeBlock(s16 *out, s16_le *in, size_t size, int leftVol, int rightVol);
+#endif
 void ConvertS16ToF32(float *ou, const s16 *in, size_t size);

@@ -73,7 +73,7 @@ struct ApctlHandler {
 };
 
 struct ApctlArgs {
-	u32_le data[5]; // OldState, NewState, Event, Error, ArgsAddr
+	u32 data[5]; // OldState, NewState, Event, Error, ArgsAddr (host-side queue, passed to hleEnqueueCall)
 };
 
 class PointerWrap;

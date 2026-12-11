@@ -28,6 +28,7 @@
 #include "Core/HLE/AtracCtx.h"
 #include "Core/HW/Atrac3Standalone.h"
 #include "Core/HLE/sceKernelMemory.h"
+#include "Core/Util/AudioFormat.h"
 
 
 const size_t overAllocBytes = 16384;
@@ -755,6 +756,7 @@ u32 Atrac::DecodeData(u8 *outbuf, u32 outbufPtr, int *SamplesNum, int *finish, i
 			*finish = 1;
 			return SCE_ERROR_ATRAC_ALL_DATA_DECODED;
 		}
+		S16NativeToLE((int16_t *)outbuf, (size_t)outSamples * outputChannels_);  // PSP memory
 
 		if (packetAddr != 0 && MemBlockInfoDetailed()) {
 			char tagData[128];
@@ -950,6 +952,7 @@ int Atrac::DecodeLowLevel(const u8 *srcData, int *bytesConsumed, s16 *dstData, i
 	const int channels = outputChannels_;
 	int outSamples = 0;
 	decoder_->Decode(srcData, track_.BytesPerFrame(), bytesConsumed, channels, dstData, &outSamples);
+	S16NativeToLE(dstData, (size_t)outSamples * channels);  // the game's buffer
 	*bytesWritten = outSamples * channels * sizeof(int16_t);
 	// TODO: Possibly return a decode error on bad data.
 	return 0;

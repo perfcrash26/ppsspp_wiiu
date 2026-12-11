@@ -143,13 +143,16 @@ static u32 sceNetInetInetNtop(int af, u32 srcInAddrPtr, u32 dstBufPtr, u32 bufsi
 	return hleLogDebug(Log::sceNet, dstBufPtr, "%s", safe_string(Memory::GetCharPointer(dstBufPtr)));
 }
 
-static u32_le sceNetInetInetAddr(const char *hostname) {
+static u32 sceNetInetInetAddr(const char *hostname) {
 	if (hostname == nullptr || hostname[0] == '\0') {
 		return hleLogError(Log::sceNet, INADDR_NONE, "invalid arg");
 	}
 
 	u32 retval = INADDR_NONE; // inet_addr(hostname); // deprecated?
 	inet_pton(AF_INET, hostname, &retval); // Alternative to the deprecated inet_addr
+#if COMMON_BIG_ENDIAN
+	retval = bswap32(retval);  // network-order bytes, read the way the (little-endian) PSP reads them
+#endif
 
 	return hleLogDebug(Log::sceNet, retval);
 }

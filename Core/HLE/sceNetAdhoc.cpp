@@ -820,7 +820,11 @@ int DoBlockingPdpRecv(AdhocSocketRequest& req, s64& result) {
 				*req.length = next_size;
 				return 0;
 			}
-			ret = pdp_recv_postoffice(req.id - 1, req.remoteMAC, req.remotePort, req.buffer, req.length);
+			uint16_t port = *req.remotePort;  // host copies of PSP memory's little-endian fields
+			int length = *req.length;
+			ret = pdp_recv_postoffice(req.id - 1, req.remoteMAC, &port, req.buffer, &length);
+			*req.remotePort = port;
+			*req.length = length;
 			if (ret == 0) {
 				// we got data into the request
 				result = 0;
@@ -1078,7 +1082,9 @@ int DoBlockingPtpSend(AdhocSocketRequest& req, s64& result) {
 	int ret = 0;
 	int sockerr = 0;
 	if (serverHasRelay) {
-		ret = ptp_send_postoffice(req.id - 1, req.buffer, req.length);
+		int length = *req.length;  // a host copy of PSP memory's little-endian field
+		ret = ptp_send_postoffice(req.id - 1, req.buffer, &length);
+		*req.length = length;
 		if (ret == 0) {
 			// sent
 			// Set to Established on successful Send when an attempt to Connect was initiated
@@ -1199,7 +1205,9 @@ int DoBlockingPtpRecv(AdhocSocketRequest& req, s64& result) {
 	int ret = 0;
 	int sockerr = 0;
 	if (serverHasRelay) {
-		ret = ptp_recv_postoffice(req.id - 1, req.buffer, req.length);
+		int length = *req.length;  // a host copy of PSP memory's little-endian field
+		ret = ptp_recv_postoffice(req.id - 1, req.buffer, &length);
+		*req.length = length;
 		if (ret == 0){
 			// we got data
 			result = 0;
@@ -1386,7 +1394,9 @@ int DoBlockingPtpAccept(AdhocSocketRequest& req, s64& result) {
 	int ret, sockerr;
 
 	if (serverHasRelay) {
-		ret = ptp_accept_postoffice(req.id - 1, req.remoteMAC, req.remotePort);
+		uint16_t port = *req.remotePort;  // a host copy of PSP memory's little-endian field
+		ret = ptp_accept_postoffice(req.id - 1, req.remoteMAC, &port);
+		*req.remotePort = port;
 		if (ret >= 0) {
 			result = ret;
 			return 0;
@@ -2670,7 +2680,7 @@ int sceNetAdhocPdpRecv(int id, void *addr, void * port, void *buf, void *dataLen
 							else {
 								// Simulate blocking behaviour with non-blocking socket, and discard more unresolvable packets until timeout reached
 								u64 threadSocketId = ((u64)__KernelGetCurThread()) << 32 | pdpsocket.id;
-								return WaitBlockingAdhocSocket(threadSocketId, PDP_RECV, id, buf, len, timeout, saddr, sport, "pdp recv (disc)");
+								return WaitBlockingAdhocSocket(threadSocketId, PDP_RECV, id, buf, (s32_le *)len, timeout, saddr, (u16_le *)sport, "pdp recv (disc)");
 							}
 						}
 						else
@@ -2714,7 +2724,7 @@ int sceNetAdhocPdpRecv(int id, void *addr, void * port, void *buf, void *dataLen
 					if (flag == 0) {
 						// Simulate blocking behaviour with non-blocking socket
 						u64 threadSocketId = ((u64)__KernelGetCurThread()) << 32 | pdpsocket.id;
-						return WaitBlockingAdhocSocket(threadSocketId, PDP_RECV, id, buf, len, timeout, saddr, sport, "pdp recv");
+						return WaitBlockingAdhocSocket(threadSocketId, PDP_RECV, id, buf, (s32_le *)len, timeout, saddr, (u16_le *)sport, "pdp recv");
 					}
 
 					VERBOSE_LOG(Log::sceNet, "%08x=sceNetAdhocPdpRecv: would block", SCE_NET_ADHOC_ERROR_WOULD_BLOCK); // Temporary fix to avoid a crash on the Logs due to trying to Logs syscall's argument from another thread (ie. AdhocMatchingInput thread)
@@ -4659,7 +4669,7 @@ static int sceNetAdhocPtpAccept(int id, u32 peerMacAddrPtr, u32 peerPortPtr, int
 						if (flag == 0) {
 							// Simulate blocking behaviour with non-blocking socket
 							u64 threadSocketId = ((u64)__KernelGetCurThread()) << 32 | ptpsocket.id;
-							return WaitBlockingAdhocSocket(threadSocketId, PTP_ACCEPT, id, nullptr, nullptr, timeout, addr, port, "ptp accept");
+							return WaitBlockingAdhocSocket(threadSocketId, PTP_ACCEPT, id, nullptr, nullptr, timeout, addr, (u16_le *)port, "ptp accept");
 						}
 						// Prevent spamming Debug Log with retries of non-bocking socket
 						else {
@@ -4669,7 +4679,7 @@ static int sceNetAdhocPtpAccept(int id, u32 peerMacAddrPtr, u32 peerPortPtr, int
 
 					// Accepted New Connection
 					if (newsocket > 0) {
-						int newid = AcceptPtpSocket(id, newsocket, peeraddr, addr, port);
+						int newid = AcceptPtpSocket(id, newsocket, peeraddr, addr, (u16_le *)port);
 						if (newid >= 0)
 							return newid;
 					}
@@ -5252,7 +5262,7 @@ static int sceNetAdhocPtpSend(int id, u32 dataAddr, u32 dataSizeAddr, int timeou
 
 						// Simulate blocking behaviour with non-blocking socket
 						u64 threadSocketId = ((u64)__KernelGetCurThread()) << 32 | ptpsocket.id;
-						return WaitBlockingAdhocSocket(threadSocketId, PTP_SEND, id, (void*)data, len, timeout, nullptr, nullptr, "ptp send");
+						return WaitBlockingAdhocSocket(threadSocketId, PTP_SEND, id, (void*)data, (s32_le *)len, timeout, nullptr, nullptr, "ptp send");
 					}
 
 					DEBUG_LOG(Log::sceNet, "sceNetAdhocPtpSend[%i:%u -> %s:%u]: Result:%i (Error:%i)", id, ptpsocket.lport, mac2str(&ptpsocket.paddr).c_str(), ptpsocket.pport, sent, error);
@@ -5353,7 +5363,7 @@ static int sceNetAdhocPtpRecv(int id, u32 dataAddr, u32 dataSizeAddr, int timeou
 						if (flag == 0) {
 							// Simulate blocking behaviour with non-blocking socket
 							u64 threadSocketId = ((u64)__KernelGetCurThread()) << 32 | ptpsocket.id;
-							return WaitBlockingAdhocSocket(threadSocketId, PTP_RECV, id, buf, len, timeout, nullptr, nullptr, "ptp recv");
+							return WaitBlockingAdhocSocket(threadSocketId, PTP_RECV, id, buf, (s32_le *)len, timeout, nullptr, nullptr, "ptp recv");
 						}
 
 						return hleLogVerbose(Log::sceNet, SCE_NET_ADHOC_ERROR_WOULD_BLOCK, "would block");
@@ -5766,7 +5776,7 @@ void __NetTriggerCallbacks()
 		int newState = adhocctlState;
 		u32 flags = params->first;
 		u32 error = params->second;
-		u32_le args[3] = { 0, 0, 0 };
+		u32 args[3] = { 0, 0, 0 };  // host-side, passed to hleEnqueueCall
 		args[0] = flags;
 		args[1] = error;
 		u64 now = (u64)(time_now_d() * 1000000.0);
@@ -6025,7 +6035,7 @@ static int sceNetAdhocctlGetAddrByName(const char *nickName, u32 sizeAddr, u32 b
 	memcpy(nckName, nickName, ADHOCCTL_NICKNAME_LEN); // Copied to null-terminated var to prevent unexpected behaviour on Logs
 	nckName[ADHOCCTL_NICKNAME_LEN - 1] = 0;
 
-	WARN_LOG_REPORT_ONCE(sceNetAdhocctlGetAddrByName, Log::sceNet, "UNTESTED sceNetAdhocctlGetAddrByName(%s, [%08x]=%d/%zu, %08x) at %08x", nckName, sizeAddr, buflen ? *buflen : -1, sizeof(SceNetAdhocctlPeerInfoEmu), bufAddr, currentMIPS->pc);
+	WARN_LOG_REPORT_ONCE(sceNetAdhocctlGetAddrByName, Log::sceNet, "UNTESTED sceNetAdhocctlGetAddrByName(%s, [%08x]=%d/%zu, %08x) at %08x", nckName, sizeAddr, buflen ? (s32)*buflen : -1, sizeof(SceNetAdhocctlPeerInfoEmu), bufAddr, currentMIPS->pc);
 
 	// Library initialized
 	if (netAdhocctlInited)

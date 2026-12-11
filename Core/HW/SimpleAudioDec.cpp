@@ -40,6 +40,7 @@ extern "C" {
 #include "Core/FFMPEGCompat.h"
 }
 #include "Core/Config.h"
+#include "Core/Util/AudioFormat.h"
 
 #else
 
@@ -508,6 +509,7 @@ u32 AuCtx::AuDecode(u32 pcmAddr) {
 		int inbytesConsumed = 0;
 		int outSamples = 0;
 		decoder->Decode(&sourcebuff[nextSync], (int)sourcebuff.size() - nextSync, &inbytesConsumed, 2, (int16_t *)outbuf, &outSamples);
+		S16NativeToLE((int16_t *)outbuf, (size_t)outSamples * 2);  // PSP memory
 		outpcmbufsize = outSamples * 2 * sizeof(int16_t);
 
 		if (outpcmbufsize == 0) {

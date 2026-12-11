@@ -14,6 +14,7 @@
 #include "Core/Config.h"
 #include "Core/MemMap.h"
 #include "Common/File/FileUtil.h"
+#include "Core/Util/AudioFormat.h"
 
 // Convenient command line:
 // Windows\x64\debug\PPSSPPHeadless.exe  --root pspautotests/tests/../ -o --compare --new-atrac --timeout=30 --graphics=software pspautotests/tests/audio/atrac/stream.prx
@@ -690,7 +691,7 @@ static void ComputeStreamBufferDataInfo(const SceAtracIdInfo &info, u32 *writePt
 	// This really is the core logic of sceAtrac. Initially I had it quite complicated, but boiled it
 	// all down to fairly simple logic. And then boiled it down further and fixed bugs.
 	// And then had to make it WAY complicated again to support looping... Sigh.
-	const u32 streamOff = info.curBuffer != 1 ? info.streamOff : 0;
+	const u32 streamOff = info.curBuffer != 1 ? (s32)info.streamOff : 0;
 	const int spaceUsed = ComputeSpaceUsed(info);
 	const int spaceLeftAfterStreamOff = RoundDownToMultipleWithOffset(streamOff, info.bufferByte, info.sampleSize);
 	const int streamPos = streamOff + spaceUsed;
@@ -881,6 +882,7 @@ u32 Atrac2::DecodeInternal(u32 outbufAddr, int *SamplesNum, int *finish) {
 	} else {
 		context_->codec.err = 0;
 	}
+	S16NativeToLE(outPtr, (size_t)outSamples * outputChannels_);  // PSP memory (or the temp copied there)
 
 	_dbg_assert_(bytesConsumed == info.sampleSize);
 
@@ -1135,6 +1137,7 @@ int Atrac2::DecodeLowLevel(const u8 *srcData, int *bytesConsumed, s16 *dstData, 
 	const int channels = outputChannels_;
 	int outSamples = 0;
 	bool success = decoder_->Decode(srcData, info.sampleSize, bytesConsumed, channels, dstData, &outSamples);
+	S16NativeToLE(dstData, (size_t)outSamples * channels);  // the game's buffer
 	if (!success) {
 		ERROR_LOG(Log::Atrac, "Low level decoding failed: sampleSize: %d bytesConsumed: %d", info.sampleSize, *bytesConsumed);
 		// We proceed anyway, see issue #20452

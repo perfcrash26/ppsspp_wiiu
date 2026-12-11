@@ -81,11 +81,11 @@ void __UpdateMatchingHandler(const MatchingArgs &ArgsPtr) {
 // Matching callback is void function: typedef void(*SceNetAdhocMatchingHandler)(int id, int event, SceNetEtherAddr * peer, int optlen, void * opt);
 // Important! The MIPS call need to be fully executed before the next MIPS call invoked, as the game (ie. DBZ Tag Team) may need to prepare something for the next callback event to use
 // Note: Must not lock peerlock within this function to prevent race-condition with other thread whos owning peerlock and trying to lock context->eventlock owned by this thread
-void notifyMatchingHandler(SceNetAdhocMatchingContext * context, ThreadMessage * msg, void * opt, u32_le &bufAddr, u32_le &bufLen, u32_le * args) {
+void notifyMatchingHandler(SceNetAdhocMatchingContext * context, ThreadMessage * msg, void * opt, u32 &bufAddr, u32 &bufLen, u32 * args) {
 	// Don't share buffer address space with other mipscall in the queue since mipscalls aren't immediately executed
 	MatchingArgs argsNew = { 0 };
-	u32_le dataBufLen = msg->optlen + 8; //max(bufLen, msg->optlen + 8);
-	u32_le dataBufAddr = userMemory.Alloc(dataBufLen); // We will free this memory after returning from mipscall. FIXME: Are these buffers supposed to be taken/pre-allocated from the memory pool during sceNetAdhocMatchingInit?
+	u32 dataBufLen = msg->optlen + 8; //max(bufLen, msg->optlen + 8);
+	u32 dataBufAddr = userMemory.Alloc(dataBufLen); // We will free this memory after returning from mipscall. FIXME: Are these buffers supposed to be taken/pre-allocated from the memory pool during sceNetAdhocMatchingInit?
 	uint8_t *dataPtr = Memory::GetPointerWriteRange(dataBufAddr, dataBufLen);
 	if (dataPtr) {
 		memcpy(dataPtr, &msg->mac, sizeof(msg->mac));
@@ -1160,7 +1160,7 @@ int matchingEventThread(int matchingId) {
 	if (context != NULL) {
 		u32 bufLen = context->rxbuflen; //0;
 		u32 bufAddr = 0; //= userMemory.Alloc(bufLen); //context->rxbuf;
-		u32_le * args = context->handlerArgs; //MatchingArgs
+		u32 * args = context->handlerArgs; //MatchingArgs
 
 		while (contexts != NULL && context->eventRunning) {
 			// Multithreading Lock
@@ -2623,7 +2623,7 @@ void __NetMatchingCallbacks() { //(int matchingId)
 
 	auto params = matchingEvents.begin();
 	if (params != matchingEvents.end()) {
-		u32_le args[6];
+		u32 args[6];
 		memcpy(args, params->data, sizeof(args));
 		auto context = findMatchingContext(args[0]);
 

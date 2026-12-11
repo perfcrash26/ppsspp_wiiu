@@ -69,9 +69,10 @@ static u32 __CccUCStoJIS(u32 c, u32 alt)
 	alt &= 0xFFFF;
 
 	// If it's outside the table or blank in the table, return alt.
+	// (The tables are in PSP memory: little-endian entries.)
 	if (c > 0xFFFF || ucs2jisTable[c] == 0)
 		return alt;
-	return ucs2jisTable[c];
+	return UTF16_Swap<true>(ucs2jisTable[c]);
 }
 
 static u32 __CccJIStoUCS(u32 c, u32 alt)
@@ -80,7 +81,7 @@ static u32 __CccJIStoUCS(u32 c, u32 alt)
 	c &= 0xFFFF;
 	if (jis2ucsTable[c] == 0)
 		return alt;
-	return jis2ucsTable[c];
+	return UTF16_Swap<true>(jis2ucsTable[c]);
 }
 
 static void sceCccSetTable(u32 jis2ucs, u32 ucs2jis)

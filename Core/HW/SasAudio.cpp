@@ -484,6 +484,10 @@ void SasVoice::ReadSamples(s16 *output, int numSamples) {
 					break;
 				}
 				Memory::Memcpy(out, pcmAddr + pcmIndex * sizeof(s16), size * sizeof(s16), "SasVoicePCM");
+#if COMMON_BIG_ENDIAN
+				for (u32 i = 0; i < size; i++)  // little-endian samples in PSP memory
+					out[i] = (s16)bswap16((u16)out[i]);
+#endif
 				pcmIndex += size;
 				needed -= size;
 				out += size;
@@ -640,8 +644,9 @@ void SasInstance::Mix(u32 outAddr, u32 inAddr, int leftVol, int rightVol, bool m
 	// Then mix the send buffer in with the rest.
 
 	// Alright, all voices mixed. Let's convert and clip, and at the same time, wipe mixBuffer for next time. Could also dither.
-	s16 *outp = (s16 *)Memory::GetPointerWriteRange(outAddr, 4 * grainSize);
-	const s16 *inp = inAddr ? (const s16 *)Memory::GetPointerRange(inAddr, 4 * grainSize) : 0;
+	// PSP memory: little-endian samples (the _le types keep big-endian hosts right)
+	s16_le *outp = (s16_le *)Memory::GetPointerWriteRange(outAddr, 4 * grainSize);
+	const s16_le *inp = inAddr ? (const s16_le *)Memory::GetPointerRange(inAddr, 4 * grainSize) : 0;
 	if (!outp) {
 		WARN_LOG_REPORT(Log::sceSas, "Bad SAS Mix output address: %08x, grain=%d", outAddr, grainSize);
 	} else if (outputMode == PSP_SAS_OUTPUTMODE_MIXED) {
@@ -653,10 +658,10 @@ void SasInstance::Mix(u32 outAddr, u32 inAddr, int leftVol, int rightVol, bool m
 			NotifyMemInfo(MemBlockFlags::WRITE, outAddr, grainSize * sizeof(u16) * 2, "SasMix");
 		}
 	} else {
-		s16 *outpL = outp + grainSize * 0;
-		s16 *outpR = outp + grainSize * 1;
-		s16 *outpSendL = outp + grainSize * 2;
-		s16 *outpSendR = outp + grainSize * 3;
+		s16_le *outpL = outp + grainSize * 0;
+		s16_le *outpR = outp + grainSize * 1;
+		s16_le *outpSendL = outp + grainSize * 2;
+		s16_le *outpSendR = outp + grainSize * 3;
 		WARN_LOG_REPORT_ONCE(sasraw, Log::SasMix, "sceSasCore: raw outputMode");
 		for (int i = 0; i < grainSize * 2; i += 2) {
 			*outpL++ = clamp_s16(mixBuffer[i + 0]);
@@ -671,7 +676,7 @@ void SasInstance::Mix(u32 outAddr, u32 inAddr, int leftVol, int rightVol, bool m
 }
 
 // Note: leftVol/rightVol here are how much to scale the inp content by, not the mixBuffer.
-void SasInstance::WriteMixedOutput(s16 *outp, const s16 *inp, int leftVol, int rightVol) {
+void SasInstance::WriteMixedOutput(s16_le *outp, const s16_le *inp, int leftVol, int rightVol) {
 	const bool dry = waveformEffect.isDryOn != 0;
 	const bool wet = waveformEffect.isWetOn != 0;
 	if (wet) {

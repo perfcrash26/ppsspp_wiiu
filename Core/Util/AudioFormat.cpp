@@ -111,6 +111,16 @@ void AdjustVolumeBlock(s16 *out, s16 *in, size_t size, int leftVol, int rightVol
 	}
 }
 
+#if COMMON_BIG_ENDIAN
+void AdjustVolumeBlock(s16 *out, s16_le *in, size_t size, int leftVol, int rightVol) {
+	const bool fits16 = leftVol <= 0x7fff && -leftVol <= 0x8000 && rightVol <= 0x7fff && -rightVol <= 0x8000;
+	for (size_t i = 0; i < size; i += 2) {
+		out[i] = fits16 ? ApplySampleVolume(in[i], leftVol) : ApplySampleVolume20Bit(in[i], leftVol);
+		out[i + 1] = fits16 ? ApplySampleVolume(in[i + 1], rightVol) : ApplySampleVolume20Bit(in[i + 1], rightVol);
+	}
+}
+#endif
+
 void ConvertS16ToF32(float *out, const s16 *in, size_t size) {
 #ifdef _M_SSE
 	const __m128i zero = _mm_setzero_si128();

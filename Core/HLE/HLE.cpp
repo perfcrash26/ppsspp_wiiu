@@ -94,16 +94,16 @@ struct HLEMipsCallInfo {
 
 struct HLEMipsCallStack {
 	u32_le nextOff;
-	union {
+	union {  // lives in PSP memory (little-endian); _pod: no constructors allowed in anonymous structs
 		struct {
-			u32_le func;
-			u32_le actionIndex;
-			u32_le argc;
+			u32_le_pod func;
+			u32_le_pod actionIndex;
+			u32_le_pod argc;
 		};
 		struct {
-			u32_le ra;
-			u32_le v0;
-			u32_le v1;
+			u32_le_pod ra;
+			u32_le_pod v0;
+			u32_le_pod v1;
 		};
 	};
 };
