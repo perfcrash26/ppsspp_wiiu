@@ -13,6 +13,7 @@ target_sources(Common PRIVATE
 	WiiU/PlatformStubsWiiU.cpp
 	Common/MemArenaWiiU.cpp
 	WiiU/MemoryUtilWiiU.cpp
+	Common/ppcEmitter.cpp
 )
 if(TargetBin)
 	target_link_options(${TargetBin} PRIVATE -Wl,--wrap=ftruncate)  # WiiU/MemoryUtilWiiU.cpp
