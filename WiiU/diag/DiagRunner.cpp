@@ -251,6 +251,7 @@ void StepWdog(const char *rest) { WatchdogBeats(atoi(rest) != 0); }
 void StepMarker(const char *rest) { printf("diag: step %s\n", rest); }
 
 void StepConfig(const char *) { PrintConfig(); }
+void StepGeDump(const char *rest) { GeDump(atoi(rest)); }
 void StepStopGame(const char *) { StopGame(); }
 
 // No runtime switches in this build; "set" lines in a diag.txt are reported and skipped.
@@ -268,7 +269,7 @@ const Step kSteps[] = {
 	{ "wait", StepWait }, { "waitv", StepWaitV }, { "press", StepPress }, { "pressv", StepPressV },
 	{ "hold", StepHold }, { "spam", StepSpam }, { "spiral", StepSpiral }, { "route", StepRoute },
 	{ "log", StepLog }, { "guestprintf", StepGuestPrintf }, { "wdog", StepWdog }, { "step", StepMarker },
-	{ "irfuzz", StepIRFuzz },
+	{ "irfuzz", StepIRFuzz }, { "gedump", StepGeDump },
 	{ "set", StepSet },
 };
 

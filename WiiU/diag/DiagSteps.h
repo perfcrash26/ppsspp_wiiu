@@ -21,5 +21,6 @@ void FuzzOnVblank();  // emulator thread, every emulated vblank
 void State(const char *op, const char *name);
 void Shot(const char *name);
 void PrintConfig();
+void GeDump(int frames);  // record the next <frames> GE frames as .ppdmp files (PSP/SYSTEM/DUMP)
 
 }  // namespace diag

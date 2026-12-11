@@ -20,6 +20,9 @@
 #include "Core/Screenshot.h"
 #include "Core/System.h"
 #include "Core/HW/Display.h"
+#include "GPU/GPU.h"
+#include "GPU/GPUCommon.h"
+#include "GPU/Debugger/Record.h"
 #include "ext/xxhash.h"
 #include "WiiU/diag/DiagInput.h"
 #include "WiiU/diag/DiagSteps.h"
@@ -254,6 +257,34 @@ void Shot(const char *name) {
 }
 
 // The settings in force (after a boot: per-game settings included), to rule out an ini difference.
+// gedump [n]: record n GE frames in a row (each the next frame after the previous dump is written) as .ppdmp files
+// in the memstick's PSP/SYSTEM/DUMP (GPU/Debugger/Record.cpp): the input of a GE command census.
+void GeDump(int frames) {
+	if (frames < 1)
+		frames = 1;
+	for (int i = 0; i < frames; i++) {
+		if (!PSP_IsInited() || !gpuDebug) {
+			printf("diag: gedump: no game running\n");
+			return;
+		}
+		static std::atomic<bool> done;
+		static std::string where;
+		done = false;
+		if (!gpuDebug->GetRecorder()->RecordNextFrame([](const Path &p) { where = p.ToString(); done = true; })) {
+			printf("diag: gedump: a recording is already pending\n");
+			return;
+		}
+		const double t0 = Now();
+		while (!done && PSP_IsInited() && Now() - t0 < 300)
+			Sleep(0.02);
+		if (!done) {
+			printf("diag: gedump: no dump after 300 s\n");
+			return;
+		}
+		printf("diag: gedump: %d/%d wrote %s\n", i + 1, frames, where.c_str());
+	}
+}
+
 void PrintConfig() {
 	printf("diag: config skipbuffereffects %d res %d readback %d bloomhack %d backoff %d vdjit %d fastmem %d "
 	       "frameskip %d/%d rangecull-off %d swskin %d texscale %d aniso %d msaa %d hwtess %d gameconfig %d\n",
