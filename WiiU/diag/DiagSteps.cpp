@@ -239,8 +239,9 @@ void State(const char *op, const char *name) {
 	printf("diag: state %s %s: %s in %.1f s\n", op, file.c_str(), done == 1 ? "ok" : done == 2 ? "FAILED" : "timed out", Now() - t0);
 }
 
-// The game's displayed framebuffer as shots/<name>.png in the data folder.
-void Shot(const char *name) {
+// The game's displayed framebuffer (render: the one being drawn; a GE dump replay draws into the back buffer) as
+// shots/<name>.png in the data folder.
+void Shot(const char *name, bool render) {
 	if (!PSP_IsInited()) {
 		printf("diag: shot %s: no game running\n", name);
 		return;
@@ -248,7 +249,7 @@ void Shot(const char *name) {
 	mkdir((g_dataDir + "shots").c_str(), 0777);
 	const std::string file = g_dataDir + "shots/" + name + ".png";
 	volatile int done = 0;
-	ScheduleScreenshot(Path(file), ScreenshotFormat::PNG, ScreenshotType::Display, 0, [&done](ScreenshotResult r) {
+	ScheduleScreenshot(Path(file), ScreenshotFormat::PNG, render ? ScreenshotType::Render : ScreenshotType::Display, 0, [&done](ScreenshotResult r) {
 		done = r == ScreenshotResult::Success ? 1 : -1;
 	});
 	for (int i = 0; i < 100 && !done; i++)

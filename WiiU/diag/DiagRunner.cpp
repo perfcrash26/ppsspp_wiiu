@@ -7,7 +7,7 @@
 //   measurev <vblanks> [label]      the speed over exactly that many emulated frames
 //   hashv <vblanks> [label]         hash PSP RAM + VRAM at exactly that vblank from now
 //   state save|load <file>          a save state in the data folder
-//   shot <name>                     the displayed frame as shots/<name>.png in the data folder
+//   shot <name> [render]            the displayed frame (render: the frame being drawn) as shots/<name>.png
 //   wait <seconds> | waitv <vblanks>
 //   press <button> [seconds] | pressv <button> [vblanks]
 //                                   buttons: cross circle square triangle start select up down left right l r
@@ -108,9 +108,9 @@ void StepState(const char *rest) {
 }
 
 void StepShot(const char *rest) {
-	char name[32] = "shot";
-	sscanf(rest, "%31s", name);
-	Shot(name);
+	char name[32] = "shot", type[16] = "";
+	sscanf(rest, "%31s %15s", name, type);
+	Shot(name, !strcmp(type, "render"));
 }
 
 void StepWait(const char *rest) {

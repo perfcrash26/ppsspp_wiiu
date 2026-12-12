@@ -19,7 +19,7 @@ void HashOnVblank();  // emulator thread, every emulated vblank
 void IRFuzz(int cases, const char *op);  // IR ops: interpreter vs the PowerPC back end (Core/MIPS/PPC/IrPpcFuzz.cpp)
 void FuzzOnVblank();  // emulator thread, every emulated vblank
 void State(const char *op, const char *name);
-void Shot(const char *name);
+void Shot(const char *name, bool render = false);
 void PrintConfig();
 void GeDump(int frames);  // record the next <frames> GE frames as .ppdmp files (PSP/SYSTEM/DUMP)
 
