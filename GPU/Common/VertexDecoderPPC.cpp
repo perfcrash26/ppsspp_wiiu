@@ -142,6 +142,10 @@ JittedVertexDecoder VertexDecoderJitCache::Compile(const VertexDecoder &dec, int
 	}
 	if (prescale && tcThroughBounds)
 		return nullptr;  // both want r6
+	// a full cache: the C steps (the cache is cleared only on a config change; a decoder is at most ~650 bytes, ppcref
+	// TestVertexJitCacheFull)
+	if (GetSpaceLeft() < 4096)
+		return nullptr;
 
 	BeginWrite(4096);
 	const u8 *start = AlignCode16();
