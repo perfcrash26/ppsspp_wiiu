@@ -184,10 +184,12 @@ void PpcIRJitBackend::CompIR_RoundingMode(IRInst inst) {
 	switch (inst.op) {
 	case IROp::ApplyRoundingMode:
 	case IROp::RestoreRoundingMode:
+		// IRApplyRounding / IRRestoreRounding (IRInterpreter.cpp): FCR31's rounding mode and flush-to-zero into FPSCR
+		// RN / NI, and back. Only in blocks after the game set an unusual mode (IRFrontend: js.hasSetRounding).
+		CompIR_Generic(inst);
+		break;
 	case IROp::UpdateRoundingMode:
-		// IRApplyRounding / IRRestoreRounding have no PowerPC branch and UpdateRoundingMode does nothing anywhere
-		// (IRInterpreter.cpp): the interpreter leaves FPSCR alone, so do we. (The game's FCR31 rounding mode and
-		// flush-to-zero are ignored on both IR paths.)
+		// does nothing anywhere (IRInterpreter.cpp)
 		break;
 
 	default:

@@ -153,6 +153,16 @@ void IRApplyRounding(MIPSState *mips) {
 		}
 
 		ARM64WriteFPCR(fpcr);
+#elif PPSSPP_ARCH(POWERPC)
+		// MIPS and PowerPC number the rounding modes alike (nearest, zero, +inf, -inf); flush to zero is FPSCR NI.
+		// FPSCR field 7 only (XE, NI, RN).
+		double f;
+		asm volatile("mffs %0" : "=f"(f));
+		u64 bits;
+		memcpy(&bits, &f, 8);
+		bits = (bits & ~7ULL) | (u64)rmode | (ftz ? 4 : 0);
+		memcpy(&f, &bits, 8);
+		asm volatile("mtfsf 0x01, %0" : : "f"(f));
 #endif
 	}
 }
@@ -169,6 +179,14 @@ void IRRestoreRounding() {
 	fpcr &= ~(7 << 22);    // Clear bits [23:22] for rounding, 24 for FTZ
 	// Write back the modified FPCR
 	ARM64WriteFPCR(fpcr);
+#elif PPSSPP_ARCH(POWERPC)
+	double f;
+	asm volatile("mffs %0" : "=f"(f));
+	u64 bits;
+	memcpy(&bits, &f, 8);
+	bits &= ~7ULL;  // round to nearest, NI off
+	memcpy(&f, &bits, 8);
+	asm volatile("mtfsf 0x01, %0" : : "f"(f));
 #endif
 }
 
