@@ -442,11 +442,12 @@ namespace PpcGen {
 		Write32((10<<26) | (dest << 16) | ((imm) & 0xffff));
 	}
 
+	// crfD is bits 6-8 (the 5-bit field's top 3): cr << 23 (ppcref TestPpcEncodings)
 	void PPCXEmitter::CMP(PPCReg a, PPCReg b, CONDITION_REGISTER cr) {
-		Write32((31 << 26) | (a << 16) | (b << 11));
+		Write32((31 << 26) | ((u32)cr << 23) | (a << 16) | (b << 11));
 	}
 	void PPCXEmitter::CMPL(PPCReg a, PPCReg b, CONDITION_REGISTER cr) {
-		Write32((31 << 26) | (a << 16) | (b << 11) | (1<<6));
+		Write32((31 << 26) | ((u32)cr << 23) | (a << 16) | (b << 11) | (1<<6));
 	}
 	void PPCXEmitter::MFCR	(PPCReg dest) {
 		Write32(0x7C000026 | (dest << 21));
@@ -835,12 +836,13 @@ namespace PpcGen {
 
 	
 
+	// Bf is a CR field (0-7): crfD, the 5-bit field's top 3 bits (ppcref TestPpcEncodings)
 	void PPCXEmitter::FCMPU	(int Bf, PPCReg FRa, PPCReg FRb) { // unordered
-		X_FORM(63, Bf, FRa, FRb, 0, 0);
+		X_FORM(63, (Bf & 7) << 2, FRa, FRb, 0, 0);
 	} 
 
 	void PPCXEmitter::FCMPO	(int Bf, PPCReg FRa, PPCReg FRb) { // ordered
-		X_FORM(63, Bf, FRa, FRb, 32, 0);
+		X_FORM(63, (Bf & 7) << 2, FRa, FRb, 32, 0);
 	}
 
 	// fpu convert
