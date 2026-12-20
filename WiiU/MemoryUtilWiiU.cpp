@@ -84,13 +84,34 @@ extern "C" void WiiU_CodegenFixExec(const char *where) {
 		CodegenSetExec(true, codegen_base, 0);
 }
 
+// On the console OSSetThreadAffinity fails (returns 0, attr unchanged) on the running thread itself; it holds when
+// another thread sets it while the target waits (console test 12-19; Cemu accepts both). So a short helper thread sets
+// it while this one waits in OSJoinThread.
+static int AffinitySetter(int mask, const char **argv) {
+	return OSSetThreadAffinity((OSThread *)argv, (OSThreadAttributes)mask) ? 1 : 0;
+}
+
 extern "C" void WiiU_MoveToCore(int core) {
-	OSSetThreadAffinity(OSGetCurrentThread(), (OSThreadAttributes)(1 << core));
+	OSThread *me = OSGetCurrentThread();
+	const uint32_t stackSize = 16 * 1024;
+	OSThread *helper = (OSThread *)memalign(16, sizeof(OSThread));
+	uint8_t *stack = (uint8_t *)memalign(16, stackSize);
+	int ok = 0;
+	if (helper && stack && OSCreateThread(helper, AffinitySetter, 1 << core, (char *)me, stack + stackSize, stackSize,
+	                                      OSGetThreadPriority(me), OS_THREAD_ATTRIB_AFFINITY_ANY)) {
+		OSResumeThread(helper);
+		OSJoinThread(helper, &ok);
+	}
+	free(stack);
+	free(helper);
+	if (!ok)
+		WIIU_LOG("cores: setting the affinity of %s failed\n", OSGetThreadName(me) ? OSGetThreadName(me) : "?");
 	// the new affinity applies when the thread is next scheduled
 	for (int i = 0; i < 100 && (int)OSGetCoreId() != core; i++)
 		OSSleepTicks(OSMicrosecondsToTicks(100));
 	const char *name = OSGetThreadName(OSGetCurrentThread());
-	WIIU_LOG("cores: thread %s on core %d (asked %d)\n", name ? name : "?", (int)OSGetCoreId(), core);
+	WIIU_LOG("cores: thread %s on core %d (asked %d), affinity %x\n", name ? name : "?", (int)OSGetCoreId(), core,
+	         (unsigned)(OSGetCurrentThread()->attr & OS_THREAD_ATTRIB_AFFINITY_ANY));
 }
 
 
