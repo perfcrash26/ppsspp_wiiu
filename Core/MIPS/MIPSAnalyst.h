@@ -115,6 +115,9 @@ namespace MIPSAnalyst {
 	void StoreHashMap(Path filename = Path());
 
 	const char *LookupHash(u64 hash, u32 funcSize);
+	// A function's hash: CityHash64 of its instruction words (immediates masked by the caller) as little-endian bytes, on
+	// every host (the built-in hash map and the replacement table hold little-endian hashes).
+	u64 HashInstructionWords(const u32 *words, size_t count);
 	void ReplaceFunctions();
 
 	void UpdateHashMap();

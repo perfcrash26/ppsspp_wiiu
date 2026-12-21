@@ -24,6 +24,7 @@
 #include "ext/cityhash/city.h"
 #include "Common/File/FileUtil.h"
 #include "Common/Log.h"
+#include "Common/Swap.h"
 #include "Common/StringUtils.h"
 #include "Common/TimeUtil.h"
 #include "Core/Config.h"
@@ -874,6 +875,13 @@ namespace MIPSAnalyst {
 		return DetermineRegisterUsage(reg, addr, instrs) == USAGE_CLOBBERED;
 	}
 
+	u64 HashInstructionWords(const u32 *words, size_t count) {
+		// (big-endian hosts: hashing the words as host bytes matched nothing in the hash map, so no function replacement
+		// or hook ever applied: God of War's gow_fps_hack among them, which paces its frames to the vblank)
+		std::vector<u32_le> le(words, words + count);
+		return CityHash64((const char *)le.data(), count * sizeof(u32_le));
+	}
+
 	void HashFunctions() {
 		std::lock_guard<std::recursive_mutex> guard(functions_lock);
 		std::vector<u32> buffer;
@@ -903,7 +911,7 @@ namespace MIPSAnalyst {
 				buffer[pos++] = instr & validbits;
 			}
 
-			f.hash = CityHash64((const char *) &buffer[0], buffer.size() * sizeof(u32));
+			f.hash = HashInstructionWords(buffer.data(), buffer.size());
 			f.hasHash = true;
 skip:
 			;

@@ -89,6 +89,8 @@
 #include "Core/KeyMap.h"
 #include "Core/Util/PathUtil.h"
 #include "Core/MIPS/MIPSVFPUUtils.h"
+#include "Core/MIPS/MIPSAnalyst.h"
+#include "ext/cityhash/city.h"
 #include "GPU/Common/TextureDecoder.h"
 #include "GPU/Common/GPUStateUtils.h"
 #include "GPU/Math3D.h"
@@ -652,6 +654,22 @@ bool TestCLZ() {
 	for (int i = 0; i < ARRAY_SIZE(input); i++) {
 		EXPECT_EQ_INT(clz32(input[i]), expected[i]);
 	}
+	return true;
+}
+
+// MIPS function hashes match the built-in hash map on every host. Big-endian hosts (the Wii U) matched nothing before
+// (host-order words, and CityHash without WORDS_BIGENDIAN), so no replacement or hook applied: God of War ran unpaced.
+static bool TestFunctionHash() {
+	// God of War's gow_fps_hack function (0881b0f0, 40 bytes), immediates masked as HashFunctions masks them (from x86)
+	const u32 gow[10] = { 0x27bd0000, 0x30a70000, 0x0007382b, 0x34050000, 0xafbf0000, 0x0c000000, 0x34060000, 0x8fbf0000,
+		0x03e00008, 0x27bd0000 };
+	EXPECT_TRUE(MIPSAnalyst::HashInstructionWords(gow, 10) == 0x795d940ad0a605f8ULL);  // the built-in map's "gow_fps_hack"
+	// and CityHash64 itself reads its bytes as little-endian words on every host
+	const u32 words[4] = { 0x27BDFFF0, 0xAFBF0000, 0x03E00008, 0x27BD0010 };
+	const uint8_t le[16] = {
+		0xF0, 0xFF, 0xBD, 0x27, 0x00, 0x00, 0xBF, 0xAF, 0x08, 0x00, 0xE0, 0x03, 0x10, 0x00, 0xBD, 0x27,
+	};
+	EXPECT_TRUE(MIPSAnalyst::HashInstructionWords(words, 4) == CityHash64((const char *)le, sizeof(le)));
 	return true;
 }
 
@@ -1385,6 +1403,7 @@ TestItem availableTests[] = {
 #endif
 	TEST_ITEM(PpcEmitter),
 	TEST_ITEM(WiiUVertexReuse),
+	TEST_ITEM(FunctionHash),
 	TEST_ITEM(VertexJit),
 	TEST_ITEM(Asin),
 	TEST_ITEM(SinCos),

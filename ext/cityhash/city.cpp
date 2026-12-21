@@ -99,6 +99,11 @@ static uint32 UNALIGNED_LOAD32(const char *p) {
                        | (((x) & 0xff00000000000000ULL) >> 56))
 #endif
 
+// (big-endian hosts that do not say so through WORDS_BIGENDIAN, the Wii U's devkitPPC among them: read the bytes as
+// little-endian words, as every other host does, so the hashes match theirs and PPSSPP's built-in hash tables)
+#if !defined(WORDS_BIGENDIAN) && defined(__BYTE_ORDER__) && defined(__ORDER_BIG_ENDIAN__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+#define WORDS_BIGENDIAN 1
+#endif
 #ifdef WORDS_BIGENDIAN
 #define uint32_in_expected_order(x) (bswap_32(x))
 #define uint64_in_expected_order(x) (bswap_64(x))
