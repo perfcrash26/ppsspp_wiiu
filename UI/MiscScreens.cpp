@@ -16,6 +16,14 @@
 // https://github.com/hrydgard/ppsspp and http://www.ppsspp.org/.
 
 #include "ppsspp_config.h"
+#if PPSSPP_PLATFORM(WIIU)
+#include "WiiU/WiiUDiag.h"
+#include "WiiU/WiiULog.h"
+#include "WiiU/WiiUVersion.h"
+#ifndef PPSSPP_WIIU_LEVEL
+#define PPSSPP_WIIU_LEVEL "dev"
+#endif
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -382,7 +390,11 @@ void LogoScreen::Next() {
 	}
 }
 
+#if PPSSPP_PLATFORM(WIIU)
+const float logoScreenSeconds = 3.0f;  // the Wii U splash has more to read (DrawWiiUSplash)
+#else
 const float logoScreenSeconds = 2.5f;
+#endif
 
 LogoScreen::LogoScreen(AfterLogoScreen afterLogoScreen)
 	: afterLogoScreen_(afterLogoScreen) {
@@ -397,6 +409,11 @@ void LogoScreen::update() {
 	}
 	frames_++;
 	sinceStart_ = (double)frames_ / rate;
+#if PPSSPP_PLATFORM(WIIU)
+	// (diag log: the splash is fully up; Cemu checks take their screenshot here)
+	if (frames_ == (int)(rate * logoScreenSeconds / 2))
+		WIIU_LOG("ui: splash up\n");
+#endif
 }
 
 void LogoScreen::sendMessage(UIMessage message, const char *value) {
@@ -419,6 +436,38 @@ void LogoScreen::touch(const TouchInput &touch) {
 	}
 }
 
+#if PPSSPP_PLATFORM(WIIU)
+static bool DrawWiiUSplash(UIContext &dc, const Bounds &bounds, float alpha, float alphaText) {
+	auto cr = GetI18NCategory(I18NCat::PSPCREDITS);
+	const uint32_t text = colorAlpha(0xFFC8C8C8, alphaText);
+	const uint32_t title = colorAlpha(0xFF50C8F0, alphaText);    // (240, 200, 80)
+	const uint32_t warning = colorAlpha(0xFF5A78F0, alphaText);  // (240, 120, 90)
+	const uint32_t hint = colorAlpha(0xFF8C8282, alphaText);
+	const float cx = bounds.centerX();
+	const float top = bounds.centerY() - 150;
+	dc.Draw()->DrawImage(ImageID("I_ICON"), cx - 125, top, 1.2f, colorAlpha(0xFFFFFFFF, alpha), ALIGN_CENTER);
+	dc.Draw()->DrawImage(ImageID("I_LOGO"), cx + 45, top, 1.5f, colorAlpha(0xFFFFFFFF, alpha), ALIGN_CENTER);
+	dc.SetFontStyle(dc.GetTheme().uiFont);
+	dc.SetFontScale(1.0f, 1.0f);
+	dc.DrawText("PSP Emulator for Wii U", cx, top + 62, colorAlpha(0xFFFFFFFF, alphaText), ALIGN_CENTER);
+	dc.SetFontScale(0.8f, 0.8f);
+	const char *level = PPSSPP_WIIU_LEVEL;
+	dc.DrawText(WiiUVersionLine(PPSSPP_GIT_VERSION, level, WIIU_DIAG != 0), cx, top + 100, title, ALIGN_CENTER);
+	char created[128];
+	snprintf(created, sizeof(created), "%s Henrik Rydg%c%crd", cr->T_cstr("created", "Created by"), 0xC3, 0xA5);
+	dc.DrawText(created, cx, top + 130, text, ALIGN_CENTER);
+	dc.DrawText("Wii U build by perfcrash using Claude", cx, top + 156, text, ALIGN_CENTER);
+	dc.DrawText(cr->T_cstr("license", "Free Software under GPL 2.0+"), cx, top + 182, text, ALIGN_CENTER);
+	dc.DrawText("Experimental developer build aimed at improving", cx, top + 222, warning, ALIGN_CENTER);
+	dc.DrawText("performance, stability and fidelity.", cx, top + 246, warning, ALIGN_CENTER);
+	dc.DrawText("Not intended for end users in current state.", cx, top + 270, warning, ALIGN_CENTER);
+	dc.SetFontScale(0.7f, 0.7f);
+	dc.DrawText("Any button: continue", cx, bounds.y2() - 48, hint, ALIGN_CENTER);
+	dc.SetFontScale(1.0f, 1.0f);
+	return true;
+}
+#endif
+
 void LogoScreen::DrawForeground(UIContext &dc) {
 	using namespace Draw;
 
@@ -440,6 +489,14 @@ void LogoScreen::DrawForeground(UIContext &dc) {
 	auto gr = GetI18NCategory(I18NCat::GRAPHICS);
 	char temp[256];
 
+#if PPSSPP_PLATFORM(WIIU)
+	// The Wii U build: the logo, the credits, which build this is, and that it is an
+	// experimental build. Held a little longer than elsewhere (logoScreenSeconds); any button continues.
+	if (DrawWiiUSplash(dc, bounds, alpha, alphaText)) {
+		dc.Flush();
+		return;
+	}
+#endif
 	const float startY = bounds.centerY() - 70;
 
 	// Manually formatting UTF-8 is fun.  \xXX doesn't work everywhere.

@@ -9,6 +9,9 @@ add_compile_definitions(thread_local= __thread=)
 add_compile_options(-Wno-format-truncation -Wno-format-overflow)
 include_directories(BEFORE ${CMAKE_SOURCE_DIR}/WiiU/sysinclude)
 set(WIIU_APP_NAME "PPSSPP" CACHE STRING "name of the Wii U Menu tile")
+# The Exp level on the startup logo screen's version line (WiiU/WiiUVersion.h), " diag" added in diag builds
+set(WIIU_LEVEL "Exp4" CACHE STRING "Exp level shown on the startup logo screen")
+add_compile_definitions(PPSSPP_WIIU_LEVEL="${WIIU_LEVEL}")
 set(HEADLESS OFF CACHE BOOL "" FORCE)  # no headless test app on the Wii U
 # diag build: the release code plus test automation (log over UDP and SD, diag.txt runner; WiiU/WiiUDiag.h). Never in
 # a published build.

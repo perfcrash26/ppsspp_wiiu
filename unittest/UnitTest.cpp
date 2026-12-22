@@ -82,6 +82,7 @@
 #include "Core/Compatibility.h"
 #include "Core/System.h"
 #include "GPU/GeFrontend.h"
+#include "WiiU/WiiUVersion.h"
 #include "Core/Config.h"
 #include "Common/Data/Convert/ColorConv.h"
 #include "Common/File/VFS/VFS.h"
@@ -657,6 +658,20 @@ bool TestCLZ() {
 	for (int i = 0; i < ARRAY_SIZE(input); i++) {
 		EXPECT_EQ_INT(clz32(input[i]), expected[i]);
 	}
+	return true;
+}
+
+// The Wii U startup screen's version line (WiiU/WiiUVersion.h): base release, Exp level (+ " diag"), build count and
+// commit from the git version; odd inputs still give a readable line.
+static bool TestWiiUVersionLine() {
+	EXPECT_EQ_STR(WiiUVersionLine("v1.20.4-36-g9e706eb6e1", "Exp4", true),
+	              std::string("Version 1.20.4  Exp4 diag  (build 36, 9e706eb6e)"));
+	EXPECT_EQ_STR(WiiUVersionLine("v1.20.4-36-g9e706eb6e1-dirty", "Exp4", false),
+	              std::string("Version 1.20.4  Exp4  (build 36, 9e706eb6e)"));
+	EXPECT_EQ_STR(WiiUVersionLine("v1.20.4", "Exp4", false), std::string("Version 1.20.4  Exp4"));
+	EXPECT_EQ_STR(WiiUVersionLine("v1.20-rc-g-1-gabc", "Exp4", false), std::string("Version 1.20-rc-g  Exp4  (build 1, abc)"));
+	EXPECT_EQ_STR(WiiUVersionLine("", "", true), std::string("Version dev  dev diag"));
+	EXPECT_EQ_STR(WiiUVersionLine("unknown-gx", "Exp4", false), std::string("Version unknown-gx  Exp4"));
 	return true;
 }
 
@@ -1507,6 +1522,7 @@ TestItem availableTests[] = {
 	TEST_ITEM(FunctionHash),
 	TEST_ITEM(WiiUCompatIni),
 	TEST_ITEM(GeResolveConfig),
+	TEST_ITEM(WiiUVersionLine),
 	TEST_ITEM(VertexJit),
 	TEST_ITEM(Asin),
 	TEST_ITEM(SinCos),
