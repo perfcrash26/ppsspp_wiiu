@@ -458,9 +458,7 @@ static bool DrawWiiUSplash(UIContext &dc, const Bounds &bounds, float alpha, flo
 	dc.DrawText(created, cx, top + 130, text, ALIGN_CENTER);
 	dc.DrawText("Wii U build by perfcrash using Claude", cx, top + 156, text, ALIGN_CENTER);
 	dc.DrawText(cr->T_cstr("license", "Free Software under GPL 2.0+"), cx, top + 182, text, ALIGN_CENTER);
-	dc.DrawText("Experimental developer build aimed at improving", cx, top + 222, warning, ALIGN_CENTER);
-	dc.DrawText("performance, stability and fidelity.", cx, top + 246, warning, ALIGN_CENTER);
-	dc.DrawText("Not intended for end users in current state.", cx, top + 270, warning, ALIGN_CENTER);
+	dc.DrawText("Experimental build. Not ready for release", cx, top + 222, warning, ALIGN_CENTER);
 	dc.SetFontScale(0.7f, 0.7f);
 	dc.DrawText("Any button: continue", cx, bounds.y2() - 48, hint, ALIGN_CENTER);
 	dc.SetFontScale(1.0f, 1.0f);
