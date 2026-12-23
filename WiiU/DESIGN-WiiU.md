@@ -21,6 +21,8 @@ and moves memory copies off them.
 | Deferred transfers | a block transfer's copy is waited for only where its memory is read or written; until then the emulated CPU is held behind it; vertex data from a copied region is served from one copy | God of War +5 points |
 | Textures | lazy texture caching (PPSSPP's own option) on by default | God of War +3 points |
 | Depth | the console maps clip depth GL-style; the generated vertex shaders remap it | correct depth (God of War's gray screen) |
+| Function hashes | PPSSPP's MIPS function hashes computed the same on a big-endian host, so its per-game replacements and hooks apply | God of War's frame-rate hook works |
+| Per-game flags | `compat_wiiu.ini`: God of War at 30 fps with its graphics always on core 0 (the automatic choice kept them inline at 30 fps) | God of War 63.5% -> 100% (Exp4) |
 
 ## Where the time goes now
 
@@ -36,6 +38,11 @@ thirds of what it saves, because the CPU then waits longer for the GPU thread.
 
 Exp3 measures 63.5% (about 26 ms a frame) on a shorter window, where the older recompiler gives 63.0%; the GPU
 thread is still the limit.
+
+Exp4 runs God of War at 30 fps at full speed (16.7 ms per 60 Hz refresh). With its graphics always on core 0, the
+emulated CPU (core 1) works about 11 ms and waits for the graphics about 5.6 ms a refresh; the graphics work about
+5.5 ms; the render thread (core 2) is idle about 6 ms. With the automatic choice the graphics ran inline at 30 fps,
+the CPU's core was busy the whole 19.3 ms, and the game ran at 87%.
 
 ## Future work
 

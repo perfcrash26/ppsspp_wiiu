@@ -7,13 +7,15 @@ NOTICE DO NOT REMOVE:  There are NO plans to ship a "release".  While this exper
 This project only exists because of the work of the PPSSPP developers and everyone before them, including the
 earlier Wii U build of PPSSPP and its PowerPC recompiler, the wut toolchain and so much more.
 
-**Version v1.20.4-Exp3** (experimental build; based on PPSSPP v1.20.4)
+**Version v1.20.4-Exp4** (experimental build; based on PPSSPP v1.20.4)
 
 See: AI / Claude Disclosure below
 
-## Status as of v1.20.4-Exp3
+## Status as of v1.20.4-Exp4
 
 - **Target:** full speed in the heaviest PSP games (God of War: Ghost of Sparta in combat is the bench).
+- **Exp4:** God of War: Ghost of Sparta runs at full speed in combat, at 30 fps; Need for Speed: Most Wanted 5-1-0,
+  Metal Slug XX and Grand Theft Auto: Vice City Stories at full speed ([benches](BENCHES-WiiU.md)).
 
 
 ### Planned next
@@ -60,6 +62,19 @@ PPSSPP's own menus and settings. On the Wii U some are fixed by this build, beca
 backend and one recompiler: the graphics backend (GX2), hardware transform, the vertex decoder recompiler, fast
 memory, and "lazy texture caching" (on). Rendering resolution above 1x, post-processing shaders and
 texture upscaling are not yet tested on the console.
+
+### Per-game settings for the Wii U
+
+`compat_wiiu.ini` (in the app) turns on PPSSPP compatibility flags for some games on the Wii U, on top of PPSSPP's
+`compat.ini`. Today: God of War: Ghost of Sparta (and its demo) at 30 fps (`FramerateHack30`) with its graphics
+always on their own core (`GEWorkerAlways`). To turn a flag off, add it under `[General]` in
+`sd:/wiiu/ppsspp/PSP/SYSTEM/ppsspp.ini`, or in the game's own settings file:
+
+```
+IgnoreCompatSettings = GEWorkerAlways
+```
+
+Several flags are separated by commas.
 
 ## Features
 

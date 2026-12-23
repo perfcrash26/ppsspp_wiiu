@@ -2,6 +2,32 @@
 
 By build, the latest first. Speed per game: [BENCHES-WiiU.md](BENCHES-WiiU.md); known issues: [KNOWN-ISSUES-WiiU.md](KNOWN-ISSUES-WiiU.md).
 
+## v1.20.4-Exp4
+
+God of War: Ghost of Sparta at full speed in combat (100%, from 63.5%), at 30 fps.
+
+- **PPSSPP's per-game function replacements and hooks** now apply on the Wii U. They match game code by a hash
+  that came out wrong on a big-endian console, so none had applied before (among them God of War's frame-rate
+  hook).
+- **God of War: Ghost of Sparta** (every region and the demo) runs at 30 fps by default on the Wii U (PPSSPP's
+  `FramerateHack30`), with its graphics always on their own core (`GEWorkerAlways`, new): at 30 fps the automatic
+  choice kept them on the CPU's core. 100% on the console, against 88% with the automatic choice.
+- **`compat_wiiu.ini`:** the Wii U's per-game flags, loaded after PPSSPP's `compat.ini` and listing only what
+  differs from it. Any flag can be turned off with `IgnoreCompatSettings` (see the
+  [README](README-WiiU.md#per-game-settings-for-the-wii-u)).
+- **Startup screen:** the version, the Exp level and the credits.
+- **Fixes:** the IR recompiler and the IR interpreter apply the game's FPU rounding mode and flush-to-zero; the
+  PowerPC emitter's float compares write the right condition field; the vertex decoder recompiler falls back to
+  the C decoder when its code area is full, instead of writing past it; helper threads are moved to their cores
+  from another thread (the console refuses to move a running thread itself).
+
+### Experimental
+
+In Exp4 but not yet tested on a console (unchanged from Exp1):
+
+- **The pause menu** (save states, settings changes in a game) and PPSSPP's other menus beyond the game browser.
+- **Rendering resolution above 1x**, post-processing shaders and texture upscaling.
+
 ## v1.20.4-Exp3
 
 A new default CPU recompiler and a fix for later game boots: God of War: Ghost of Sparta's combat at about 63.5%
