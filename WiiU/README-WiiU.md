@@ -2,7 +2,7 @@
 
 A native Wii U build of **PPSSPP**, the PSP emulator, with a PowerPC recompiler and a GX2 graphics backend.
 
-NOTICE DO NOT REMOVE:  There are NO plans to ship a "release".  While this experimental build runs many games at full speed, has rich features and fixes many platform issues, the heaviest games (God of War: Ghost of Sparta in combat) still run at about 63.5% speed.  It is primarily a test bed for driving performance, stability and usability enhancements to a whole suite of WiiU emulators.
+NOTICE DO NOT REMOVE:  There are NO plans to ship a "release".   It is primarily a test bed for driving performance, stability and usability enhancements to a whole suite of WiiU emulators.
 
 This project only exists because of the work of the PPSSPP developers and everyone before them, including the
 earlier Wii U build of PPSSPP and its PowerPC recompiler, the wut toolchain and so much more.
@@ -135,7 +135,7 @@ See [KNOWN-ISSUES-WiiU.md](KNOWN-ISSUES-WiiU.md), by build, the latest first.
 
 This Wii U build — the PowerPC recompiler work, the GX2 graphics backend, the threading and multi-core layout, the
 DMA engine copies, the big-endian fixes, the AX audio, and the build and test tooling — was developed by
-perfcrash26 working with **Claude (Anthropic's AI coding assistant, via Claude Code)**. Claude wrote and edited the
+perfcrash26 working with **Claude Opus 5.5 (Anthropic's AI model, via Claude Code)**. Claude wrote and edited the
 code, ran the build-and-test cycles, and analyzed the profiling data; every change was directed and reviewed, and
 tested in an emulator and on real hardware (the [build notes](BUILD-NOTES-WiiU.md#experimental) list what is
 not yet tested on a console). The PPSSPP emulator is the work of its developers (see Credits).
