@@ -70,7 +70,7 @@ if(TargetBin)
 	# them to the build folder's assets/
 	file(REMOVE_RECURSE "${CMAKE_BINARY_DIR}/wuhb-content")
 	file(COPY "${CMAKE_BINARY_DIR}/assets" DESTINATION "${CMAKE_BINARY_DIR}/wuhb-content")
-	wut_create_wuhb(${TargetBin} NAME "${WIIU_APP_NAME}" SHORTNAME "${WIIU_APP_NAME}" AUTHOR "PPSSPP team, Wii U build"
+	wut_create_wuhb(${TargetBin} NAME "${WIIU_TILE_NAME}" SHORTNAME "${WIIU_TILE_NAME}" AUTHOR "PPSSPP team, Wii U build"
 		CONTENT "${CMAKE_BINARY_DIR}/wuhb-content" ICON "${CMAKE_SOURCE_DIR}/icons/hicolor/128x128/apps/ppsspp.png")
 endif()
 

@@ -30,7 +30,7 @@ CMake options for the Wii U:
 |---|---|
 | `WIIU_CAFEGLSL_DIR` | an unpacked copy of the pinned CafeGLSL Wii U release (`include/`, `lib/`), no download; empty (default): CMake downloads it into the build folder |
 | `WIIU_LTO` | link-time optimisation (on by default) |
-| `WIIU_APP_NAME` | the Wii U Menu tile name |
+| `WIIU_APP_NAME` | the Wii U Menu tile name; empty (default): `PPSSPP <WIIU_LEVEL>`, ` diag` added with `WIIU_DIAG` |
 | `WIIU_DIAG` | a diag build: the release code plus test automation (log over UDP and to the SD card, the `diag.txt` step runner in `WiiU/diag`, the IR recompiler fuzz test); never in a published build |
 | `WIIU_LEGACY_JIT` | also build the older direct PowerPC recompiler (`Core/MIPS/PPC/Legacy`) as the "JIT" CPU core |
 

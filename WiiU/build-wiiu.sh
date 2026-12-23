@@ -53,8 +53,7 @@ echo ">> PPSSPP"
 DEPS_ABS=$(cd "$DEPS" && pwd)
 powerpc-eabi-cmake -S . -B build-wiiu -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_DISCORD=OFF -DUSE_MINIUPNPC=OFF \
 	-DFFMPEG_DIR="$DEPS_ABS/ffmpeg-install" \
-	-DWIIU_LTO=ON -DCMAKE_AR="$DEVKITPPC/bin/powerpc-eabi-gcc-ar" -DCMAKE_RANLIB="$DEVKITPPC/bin/powerpc-eabi-gcc-ranlib" \
-	-DWIIU_APP_NAME="PPSSPP Wii U"
+	-DWIIU_LTO=ON -DCMAKE_AR="$DEVKITPPC/bin/powerpc-eabi-gcc-ar" -DCMAKE_RANLIB="$DEVKITPPC/bin/powerpc-eabi-gcc-ranlib"
 ninja -C build-wiiu  # the default target includes the .wuhb
 
 echo ">> assembling WiiU/dist/"

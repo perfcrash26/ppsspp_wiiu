@@ -8,7 +8,6 @@ add_compile_definitions(__wiiu__ __powerpc__ _GNU_SOURCE)
 add_compile_definitions(thread_local= __thread=)
 add_compile_options(-Wno-format-truncation -Wno-format-overflow)
 include_directories(BEFORE ${CMAKE_SOURCE_DIR}/WiiU/sysinclude)
-set(WIIU_APP_NAME "PPSSPP" CACHE STRING "name of the Wii U Menu tile")
 # The Exp level on the startup logo screen's version line (WiiU/WiiUVersion.h), " diag" added in diag builds
 set(WIIU_LEVEL "Exp4" CACHE STRING "Exp level shown on the startup logo screen")
 add_compile_definitions(PPSSPP_WIIU_LEVEL="${WIIU_LEVEL}")
@@ -19,6 +18,17 @@ option(WIIU_DIAG "Wii U diag build (release code + test automation)" OFF)
 if(WIIU_DIAG)
 	add_compile_definitions(WIIU_DIAG=1)
 endif()
+# The Wii U Menu tile: "PPSSPP <level>" ("PPSSPP Exp4"), " diag" added in diag builds ("PPSSPP Exp4 diag"). A test
+# build names its tile after its file instead (-DWIIU_APP_NAME=<file name>).
+set(WIIU_APP_NAME "" CACHE STRING "Wii U Menu tile name; empty: PPSSPP <WIIU_LEVEL>[ diag]")
+if(WIIU_APP_NAME)
+	set(WIIU_TILE_NAME "${WIIU_APP_NAME}")
+elseif(WIIU_DIAG)
+	set(WIIU_TILE_NAME "PPSSPP ${WIIU_LEVEL} diag")
+else()
+	set(WIIU_TILE_NAME "PPSSPP ${WIIU_LEVEL}")
+endif()
+message(STATUS "Wii U tile: ${WIIU_TILE_NAME}")
 # The older direct MIPS -> PowerPC JIT (Core/MIPS/PPC/Legacy, from the 2018-2020 Wii U build). Off: both CPU core
 # settings "JIT" and "IR JIT" run the IR JIT with its PowerPC back end (Core/MIPS/PPC/IrPpc*).
 option(WIIU_LEGACY_JIT "Wii U: build the older direct PowerPC JIT as the \"JIT\" CPU core" OFF)
