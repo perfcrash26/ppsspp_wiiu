@@ -254,8 +254,40 @@ void StepConfig(const char *) { PrintConfig(); }
 void StepGeDump(const char *rest) { GeDump(atoi(rest)); }
 void StepStopGame(const char *) { StopGame(); }
 
-// No runtime switches in this build; "set" lines in a diag.txt are reported and skipped.
-void StepSet(const char *rest) { printf("diag: set %s: no runtime switches in this build\n", rest); }
+// Runtime switches for A/B lists, all from the next boot; other "set" lines are reported and skipped.
+// set gethread 0: the GE runs inline on the emulator thread (no worker); 1: the worker again
+// set ignorecompat <names|none>: compat flags to ignore (IgnoreCompatSettings; e.g. GEWorkerAlways)
+// set forcecompat <names|none>: compat flags forced on for the booted game (PPSSPP_FORCE_COMPAT)
+// set funcreplace <0|1>: MIPS function replacements and hooks (FunctionReplacements)
+void StepSet(const char *rest) {
+	char key[32] = {}, val[32] = {};
+	if (sscanf(rest, "%31s %31s", key, val) == 2) {
+		if (!strcmp(key, "gethread")) {
+			setenv("PPSSPP_GETHREAD", val, 1);
+			printf("diag: set gethread %s (from the next boot)\n", val);
+			return;
+		}
+		if (!strcmp(key, "ignorecompat")) {
+			g_Config.sIgnoreCompatSettings = strcmp(val, "none") ? val : "";
+			printf("diag: set ignorecompat \"%s\" (from the next boot)\n", g_Config.sIgnoreCompatSettings.c_str());
+			return;
+		}
+		if (!strcmp(key, "forcecompat")) {
+			if (strcmp(val, "none"))
+				setenv("PPSSPP_FORCE_COMPAT", val, 1);
+			else
+				unsetenv("PPSSPP_FORCE_COMPAT");
+			printf("diag: set forcecompat %s (from the next boot)\n", val);
+			return;
+		}
+		if (!strcmp(key, "funcreplace")) {
+			g_Config.bFuncReplacements = atoi(val) != 0;
+			printf("diag: set funcreplace %d (from the next boot)\n", (int)g_Config.bFuncReplacements);
+			return;
+		}
+	}
+	printf("diag: set %s: not a switch in this build\n", rest);
+}
 
 struct Step {
 	const char *name;

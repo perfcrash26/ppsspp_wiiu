@@ -29,7 +29,8 @@ int WorkerEntry(int, const char **) {
 
 Config GetConfig() {
 	Config c;
-	c.threaded = true;
+	const char *off = getenv("PPSSPP_GETHREAD");  // (diag "set gethread 0": the GE inline, for A/B checks)
+	c.threaded = !(off && atoi(off) == 0);
 	c.autoMode = true;
 	// half of a big flush goes to the emulator thread while it waits: on core 1 it decodes with the JIT (~2x the
 	// worker's native decoder; God of War with GPU fetch on the worker: +1.6 points)
