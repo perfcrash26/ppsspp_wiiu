@@ -19,7 +19,7 @@ option(WIIU_DIAG "Wii U diag build (release code + test automation)" OFF)
 if(WIIU_DIAG)
 	add_compile_definitions(WIIU_DIAG=1)
 endif()
-# The older direct MIPS -> PowerPC JIT (Core/MIPS/PPC/Legacy, from the 2018-2020 Wii U port). Off: both CPU core
+# The older direct MIPS -> PowerPC JIT (Core/MIPS/PPC/Legacy, from the 2018-2020 Wii U build). Off: both CPU core
 # settings "JIT" and "IR JIT" run the IR JIT with its PowerPC back end (Core/MIPS/PPC/IrPpc*).
 option(WIIU_LEGACY_JIT "Wii U: build the older direct PowerPC JIT as the \"JIT\" CPU core" OFF)
 if(WIIU_LEGACY_JIT)

@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 DEPS=WiiU/build
 mkdir -p "$DEPS"
 
-# PPSSPP's FFmpeg (github.com/hrydgard/ppsspp-ffmpeg) at the commit the earlier Wii U port used
+# PPSSPP's FFmpeg (github.com/hrydgard/ppsspp-ffmpeg) at the commit the earlier Wii U build used
 FFMPEG_REPO=https://github.com/hrydgard/ppsspp-ffmpeg.git
 FFMPEG_COMMIT=51b8ee25c4cdac757cdb1277728754d1bd781200
 

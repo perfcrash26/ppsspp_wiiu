@@ -159,7 +159,7 @@ void *AllocateMemoryPages(size_t size, uint32_t memProtFlags) {
 void FreeMemoryPages(void *ptr, size_t size) {
 	if (!ptr)
 		return;
-	// never free() codegen memory (the old port did, which corrupted the heap)
+	// never free() codegen memory (the earlier Wii U build did, which corrupted the heap)
 	if (InCodegen(ptr))
 		CodegenHeapFree(ptr);
 	else

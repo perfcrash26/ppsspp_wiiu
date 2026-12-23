@@ -54,7 +54,7 @@ extern "C" {
 #define KIRK_DATA_SIZE_ZERO 0x10
 
 // The KIRK buffers are little-endian (PSP memory and PRX files): on a big-endian host GCC reads and writes their
-// scalar fields byte-swapped (C only; the 2020-based Wii U port did the same).
+// scalar fields byte-swapped (C only; the 2020-based Wii U build did the same).
 #if defined(__GNUC__) && !defined(__cplusplus)
 #pragma scalar_storage_order little-endian
 #endif

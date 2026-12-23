@@ -13,7 +13,7 @@
 // If not, see http://www.gnu.org/licenses/
 
 // Wii U (GX2) texture cache, modeled on TextureCacheD3D11. First version: every texture is decoded to RGBA8888 with
-// one mip level (as in the earlier Wii U port (2018-2020)); GX2Texture objects live in entry->texturePtr (and textureView).
+// one mip level (as in the earlier Wii U build (2018-2020)); GX2Texture objects live in entry->texturePtr (and textureView).
 
 #pragma once
 

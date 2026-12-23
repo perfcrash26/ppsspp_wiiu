@@ -1,6 +1,6 @@
-// thin3d for GX2 (Wii U), ported to the PPSSPP 1.20 DrawContext interface. Modeled on thin3d_d3d11.cpp (also an
+// thin3d for GX2 (Wii U), adapted to the PPSSPP 1.20 DrawContext interface. Modeled on thin3d_d3d11.cpp (also an
 // immediate-mode API); the GX2 parts (formats, MEM1/MEM2 surfaces, linear-copy readback, uniform swaps) come from
-// the earlier Wii U port (2018-2020). Shaders are PPSSPP's GLSL_VULKAN text compiled at run time by CafeGLSL (WiiU/GX2ShaderCompiler).
+// the earlier Wii U build (2018-2020). Shaders are PPSSPP's GLSL_VULKAN text compiled at run time by CafeGLSL (WiiU/GX2ShaderCompiler).
 //
 // Byte order: the GPU reads uniform blocks as little-endian 32-bit words, so uniform data is swapped word by word on
 // upload. Vertex attributes use GX2_ENDIAN_SWAP_DEFAULT (32-bit floats swapped by the fetch shader).

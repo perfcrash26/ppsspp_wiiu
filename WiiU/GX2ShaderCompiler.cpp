@@ -1,4 +1,4 @@
-// See GX2ShaderCompiler.h. The disk cache format is the one of the earlier Wii U port (2018-2020), so a card's
+// See GX2ShaderCompiler.h. The disk cache format is the one of the earlier Wii U build (2018-2020), so a card's
 // existing glslcache.bin stays valid (records are keyed by the GLSL text, new texts simply miss).
 #include <cstdio>
 #include <cstring>

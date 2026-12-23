@@ -69,7 +69,7 @@ u32 GPU_GX2::CheckGPUFeatures() const {
 	features &= ~(GPU_USE_16BIT_FORMATS | GPU_USE_DUALSOURCE_BLEND);
 	// No shader blending either: without dual-source blending, alpha-writing blends (all of PPGe's dialogs) took the
 	// framebuffer-read path, a render target copy per draw, which drew the dialogs black here and would be slow on
-	// the console anyway. The fixed-function approximations are what the earlier Wii U port (2018-2020) always used.
+	// the console anyway. The fixed-function approximations are what the earlier Wii U build (2018-2020) always used.
 	features &= ~GPU_USE_SHADER_BLENDING;
 
 	return CheckGPUFeaturesLate(features);

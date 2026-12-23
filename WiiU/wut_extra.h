@@ -1,5 +1,5 @@
 #pragma once
-// System functions the port uses that libwut links against but its headers don't declare.
+// System functions this build uses that libwut links against but its headers don't declare.
 #include <stdint.h>
 #include <wut_types.h>
 #include <sndcore2/voice.h>
