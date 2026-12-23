@@ -15,6 +15,8 @@
 // Official git repository and contact information can be found at
 // https://github.com/hrydgard/ppsspp and http://www.ppsspp.org/.
 
+#include "ppsspp_config.h"
+#include <cstdlib>
 #include <cstring>
 
 #include "Common/Log.h"
@@ -29,6 +31,14 @@
 #include "Core/System.h"
 
 void Compatibility::Load(const std::string &gameID) {
+#if PPSSPP_PLATFORM(WIIU)
+	Load(gameID, "compat_wiiu.ini");
+#else
+	Load(gameID, nullptr);
+#endif
+}
+
+void Compatibility::Load(const std::string &gameID, const char *platformIni) {
 	Clear();
 
 	// Allow ignoring compat settings by name (regardless of game ID.)
@@ -51,6 +61,13 @@ void Compatibility::Load(const std::string &gameID) {
 		}
 	}
 
+	// The platform's own flags on top of compat.ini (the Wii U: assets/compat_wiiu.ini), before the user's file
+	if (platformIni) {
+		IniFile platform;
+		if (platform.LoadFromVFS(g_VFS, platformIni))
+			CheckSettings(platform, gameID);
+	}
+
 	{
 		IniFile compat2;
 		// This one is user-editable. Need to load it after the system one.
@@ -58,6 +75,19 @@ void Compatibility::Load(const std::string &gameID) {
 		if (compat2.Load(path)) {
 			CheckSettings(compat2, gameID);
 		}
+	}
+
+	// Flags on for this game as if compat.ini listed it: PPSSPP_FORCE_COMPAT=Name[,Name...] (Wii U diag "set
+	// forcecompat", measurement). Ignored names still win.
+	if (const char *force = getenv("PPSSPP_FORCE_COMPAT")) {
+		std::vector<std::string> names;
+		SplitString(force, ',', names);
+		IniFile forced;
+		for (const std::string &n : names) {
+			if (!n.empty())
+				forced.GetOrCreateSection(n)->Set(gameID, std::string_view("True"));
+		}
+		CheckSettings(forced, gameID);
 	}
 
 	const int deviceType = System_GetPropertyInt(SYSPROP_DEVICE_TYPE);
@@ -164,6 +194,7 @@ void Compatibility::CheckSettings(IniFile &iniFile, const std::string &gameID) {
 	CheckSetting(iniFile, gameID, "PersistentFramebuffers", &flags_.PersistentFramebuffers);
 	CheckSetting(iniFile, gameID, "FileCreatedTimeHack", &flags_.FileCreatedTimeHack);
 	CheckSetting(iniFile, gameID, "FastEmulatedGPU", &flags_.FastEmulatedGPU);
+	CheckSetting(iniFile, gameID, "GEWorkerAlways", &flags_.GEWorkerAlways);
 }
 
 void Compatibility::CheckVRSettings(IniFile &iniFile, const std::string &gameID) {

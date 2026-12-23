@@ -18,6 +18,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 #include <cstdint>
 #include <set>
 
@@ -123,6 +124,8 @@ struct CompatFlags {
 	bool PersistentFramebuffers;
 	bool FileCreatedTimeHack;
 	bool FastEmulatedGPU;
+	// The threaded GE always hands its runs to the worker, never the automatic load check (GPU/GeFrontend.cpp)
+	bool GEWorkerAlways;
 };
 
 struct VRCompat {
@@ -149,6 +152,9 @@ public:
 	const VRCompat &vrCompat() const { return vrCompat_; }
 
 	void Load(const std::string &gameID);
+	// platformIni: an assets file of flags loaded after compat.ini, before the user's (the Wii U: "compat_wiiu.ini";
+	// nullptr: none). Load(gameID) passes the platform's.
+	void Load(const std::string &gameID, const char *platformIni);
 
 	const std::string &GetActiveFlagsString() const {
 		return activeList_;

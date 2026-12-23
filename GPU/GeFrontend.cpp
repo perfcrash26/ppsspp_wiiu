@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "Core/CoreTiming.h"
+#include "Core/System.h"
 #include "Core/MIPS/MIPS.h"
 #include "GPU/GeFrontend.h"
 #include "Core/HLE/sceGe.h"
@@ -112,14 +113,22 @@ bool OnWorker() {
 	return GeWorkerPlatform::OnWorker();
 }
 
+GeWorkerPlatform::Config ResolveConfig(GeWorkerPlatform::Config c, bool workerAlways) {
+	if (workerAlways)
+		c.autoMode = false;
+	return c;
+}
+
 void Start() {
 	if (g_threaded)
 		return;
 	g_autoCycles = g_autoStart = 0;
 	g_autoAsync = false;
-	g_config = GeWorkerPlatform::GetConfig();
+	g_config = ResolveConfig(GeWorkerPlatform::GetConfig(), PSP_CoreParameter().compat.flags().GEWorkerAlways);
 	if (!g_config.threaded)
 		return;
+	if (!g_config.autoMode)
+		printf("gethread: worker always (no automatic mode)\n");
 	g_quit = g_pending = g_busy = false;
 	g_threaded = true;
 	if (!GeWorkerPlatform::StartWorker(WorkerLoop))

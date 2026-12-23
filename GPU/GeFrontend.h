@@ -26,6 +26,9 @@ namespace GeFront {
 bool Threaded();
 const GeWorkerPlatform::Config &Config();  // the platform's settings (read at Start)
 bool OnWorker();
+// The platform's settings for this game: workerAlways (compat GEWorkerAlways) turns off automatic mode, so every run
+// goes to the worker
+GeWorkerPlatform::Config ResolveConfig(GeWorkerPlatform::Config c, bool workerAlways);
 void Start();      // at GPU init (game boot), on the emulator thread
 void Stop();       // before the GPU shuts down
 void SubmitRun();  // the worker runs ProcessDLQueue

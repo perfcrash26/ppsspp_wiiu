@@ -2952,6 +2952,9 @@ set(NativeAssets
 	assets/sfx_achievement_unlocked.wav
 	assets/sfx_leaderbord_submitted.wav
 )
+if(WIIU)
+	list(APPEND NativeAssets assets/compat_wiiu.ini)  # the Wii U's compat flags on top of compat.ini (Core/Compatibility.cpp)
+endif()
 
 file(GLOB UIImages CONFIGURE_DEPENDS
     assets/ui_images/*.png

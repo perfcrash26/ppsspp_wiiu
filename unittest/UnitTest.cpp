@@ -79,6 +79,9 @@
 #include "Common/CPUDetect.h"
 #include "Common/Log.h"
 #include "Common/StringUtils.h"
+#include "Core/Compatibility.h"
+#include "Core/System.h"
+#include "GPU/GeFrontend.h"
 #include "Core/Config.h"
 #include "Common/Data/Convert/ColorConv.h"
 #include "Common/File/VFS/VFS.h"
@@ -654,6 +657,104 @@ bool TestCLZ() {
 	for (int i = 0; i < ARRAY_SIZE(input); i++) {
 		EXPECT_EQ_INT(clz32(input[i]), expected[i]);
 	}
+	return true;
+}
+
+// The Wii U's compat flags (assets/compat_wiiu.ini, loaded after compat.ini, Core/Compatibility.cpp) end to end into
+// PSP_CoreParameter().compat.flags(): God of War: Ghost of Sparta and its demo at 30 fps (console: 89 % vs 53 %
+// with GoWFramerateHack60) with the GE always on the worker (console: 100.3 % vs 88.2 %); nothing for Chains of Olympus
+// (not measured) or other games; other platforms unchanged; IgnoreCompatSettings still wins; the file only overrides
+// what it lists (unittest/data/compat_override_test.ini). Run from the source root.
+static bool TestWiiUCompatIni() {
+	g_VFS.Register("", new DirectoryReader(Path("assets")));
+	IniFile ini;
+	if (!ini.LoadFromVFS(g_VFS, "compat_wiiu.ini")) {
+		printf("assets/compat_wiiu.ini not found: run from the source root\n");
+		return false;
+	}
+	static const char *const gos[] = {
+		"UCUS98737", "UCAS40323", "NPHG00092", "NPEG00044", "NPEG00045", "NPJG00120", "NPUG80508",
+		"UCJS10114", "UCES01401", "UCES01473", "NPEG90035", "NPUG70125", "NPJG90095",
+	};
+	static const char *const others[] = { "UCUS98653", "UCES00842", "ULUS10041", "ULUS10160", "UCUS98737X" };
+
+	const std::string savedIgnore = g_Config.sIgnoreCompatSettings;
+	const Path savedMemStick = g_Config.memStickDirectory;
+	g_Config.memStickDirectory = Path("unittest-no-memstick");  // no user PSP/SYSTEM/compat.ini on top
+	Compatibility &compat = PSP_CoreParameter().compat;
+	const CompatFlags &f = compat.flags();
+	bool ok = true;
+#define COMPAT_EXPECT(cond) do { if (!(cond)) { printf("%s:%d: %s: FAILED: %s\n", __FILE__, __LINE__, id, #cond); ok = false; } } while (0)
+	for (const char *id : gos) {
+		g_Config.sIgnoreCompatSettings = "";
+		compat.Load(id, "compat_wiiu.ini");
+		COMPAT_EXPECT(f.FramerateHack30);
+		COMPAT_EXPECT(f.GEWorkerAlways);
+		COMPAT_EXPECT(f.GoWFramerateHack60);  // compat.ini's, kept
+		compat.Load(id, nullptr);  // other platforms: compat.ini only
+		COMPAT_EXPECT(!f.FramerateHack30);
+		COMPAT_EXPECT(!f.GEWorkerAlways);
+		COMPAT_EXPECT(f.GoWFramerateHack60);
+#if !PPSSPP_PLATFORM(WIIU)
+		compat.Load(id);
+		COMPAT_EXPECT(!f.FramerateHack30 && !f.GEWorkerAlways);
+#endif
+		g_Config.sIgnoreCompatSettings = "GEWorkerAlways";
+		compat.Load(id, "compat_wiiu.ini");
+		COMPAT_EXPECT(f.FramerateHack30);
+		COMPAT_EXPECT(!f.GEWorkerAlways);
+	}
+	for (const char *id : others) {
+		g_Config.sIgnoreCompatSettings = "";
+		compat.Load(id, "compat_wiiu.ini");
+		COMPAT_EXPECT(!f.FramerateHack30);
+		COMPAT_EXPECT(!f.GEWorkerAlways);
+	}
+	// inherit and override: unittest/data/compat_override_test.ini lists two entries; false turns off compat.ini's flag,
+	// everything it does not list keeps compat.ini's value
+	g_Config.sIgnoreCompatSettings = "";
+	g_VFS.Register("unittest-data/", new DirectoryReader(Path("unittest/data")));
+	{
+		const char *id = "UCUS98737";
+		compat.Load(id, "unittest-data/compat_override_test.ini");
+		COMPAT_EXPECT(!f.GoWFramerateHack60);  // overridden
+		COMPAT_EXPECT(f.FramerateHack30);      // added
+		COMPAT_EXPECT(!f.GEWorkerAlways);      // not listed, compat.ini has none
+	}
+	{
+		const char *id = "ULUS10041";  // compat.ini: RequireBufferedRendering, not in the test file
+		compat.Load(id, "unittest-data/compat_override_test.ini");
+		COMPAT_EXPECT(f.RequireBufferedRendering);  // inherited
+		compat.Load(id, "compat_wiiu.ini");
+		COMPAT_EXPECT(f.RequireBufferedRendering);
+	}
+#undef COMPAT_EXPECT
+	g_Config.sIgnoreCompatSettings = savedIgnore;
+	g_Config.memStickDirectory = savedMemStick;
+	compat.Load("", nullptr);
+	return ok;
+}
+
+// The threaded GE's settings for a game (GPU/GeFrontend.cpp): compat GEWorkerAlways turns off automatic mode and
+// nothing else; without it the platform's settings pass through unchanged.
+static bool TestGeResolveConfig() {
+	GeWorkerPlatform::Config p;
+	p.threaded = true;
+	p.autoMode = true;
+	p.splitPct = 50;
+	p.splitMin = 300;
+	p.splitNeedsNative = true;
+	GeWorkerPlatform::Config c = GeFront::ResolveConfig(p, false);
+	EXPECT_TRUE(c.threaded && c.autoMode);
+	c = GeFront::ResolveConfig(p, true);
+	EXPECT_TRUE(c.threaded);
+	EXPECT_FALSE(c.autoMode);
+	EXPECT_EQ_INT(c.splitPct, 50);
+	EXPECT_EQ_INT(c.splitMin, 300);
+	EXPECT_TRUE(c.splitNeedsNative);
+	p.threaded = false;  // no worker: the flag does not start one
+	c = GeFront::ResolveConfig(p, true);
+	EXPECT_FALSE(c.threaded);
 	return true;
 }
 
@@ -1404,6 +1505,8 @@ TestItem availableTests[] = {
 	TEST_ITEM(PpcEmitter),
 	TEST_ITEM(WiiUVertexReuse),
 	TEST_ITEM(FunctionHash),
+	TEST_ITEM(WiiUCompatIni),
+	TEST_ITEM(GeResolveConfig),
 	TEST_ITEM(VertexJit),
 	TEST_ITEM(Asin),
 	TEST_ITEM(SinCos),
